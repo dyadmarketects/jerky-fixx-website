@@ -14,7 +14,7 @@ Format: `N. [status] Title | primary keyword | angle`
 7. [done] Spicy Jerky for Heat Chasers | spicy jerky albuquerque | X-Hot Green, Hot Mamma Cheeto, X-Hot Green Chili Lime Salt, Mango Habanero. Tips for building up to the hot ones. | spicy-jerky-for-heat-chasers
 8. [done] Mild Jerky for Kids, Grandmas and Picky Eaters | mild beef jerky | Salt, Garlic, Garlic Parm, Teriyaki and Honey Teriyaki (all 0 heat) and the 1s. | mild-beef-jerky
 9. [done] A Jerky Gift Guide for New Mexico Lovers | new mexico gifts jerky | Mixed flavor bags for coworkers, hosts and homesick cousins, with drop-off notes. | new-mexico-jerky-gift-guide
-10. [todo] Jerky Fest Recap: Halloween Edition | new mexico jerky fest | Recap of the Oct 31, 2026 festival at Isleta Resort & Casino. Only write after the event, with facts supplied by the family.
+10. [skip] Jerky Fest Recap: Halloween Edition | new mexico jerky fest | Recap of the Oct 31, 2026 festival at Isleta Resort & Casino. Only write after the event, with facts supplied by the family. | already covered by jerky-fest-2026-recap
 11. [todo] How We Make Small Batch Carne Seca | small batch jerky | Thin cut beef, heavy seasoning, long slow dry. See "The Lab" on the home page. No made up temperatures or times.
 12. [todo] Jerky and Pickles: Why Hot Cheeto Pickle Works | pickle jerky | Dill pickle tang and Hot Cheeto heat, plus the Pickle flavor (heat 1).
 13. [todo] Takis Jerky and Other Snack Aisle Flavors | takis jerky | Takis, Tajin Limon, Hot Cheetos: chile lime snack inspiration on carne seca.
@@ -22,7 +22,7 @@ Format: `N. [status] Title | primary keyword | angle`
 15. [todo] Jerky for Road Trips Out of Albuquerque | jerky nm | Road trip snack ideas from our flavors. Keep to portable and shareable tips, no claims about shelf life.
 16. [todo] Holiday Jerky: X-Mas Flavor and Stocking Stuffers | christmas jerky new mexico | The X-Mas red and green chile flavor and gift ideas. Post in early December.
 17. [todo] Jerky for Football Season Watch Parties | jerky for game day | Mixed bags for a crowd, small $7 and large $20 sizes. Post in September.
-18. [todo] Jerky Pairings: Snack Boards With Carne Seca | jerky snack board | Pairing ideas using our flavors with common board foods. Opinion, not nutrition claims.
+18. [done] Jerky Pairings: Snack Boards With Carne Seca | jerky snack board | Pairing ideas using our flavors with common board foods. Opinion, not nutrition claims. | jerky-snack-board
 19. [todo] Where to Find Jerky Fixx at Albuquerque Ball Games | jerky albuquerque ball games | Softball and ball game booths, how to check the dealer locator for the next stop.
 20. [todo] Rio Rancho Snack Ideas: Jerky Edition | jerky rio rancho | Fresh angle on Rio Rancho: party bags, team snacks, door drop off questions.
 21. [todo] How to Order Jerky Fixx: A Step by Step Guide | order jerky online albuquerque | Cart page vs contact form, text confirmation, payment options, photo on delivery.
