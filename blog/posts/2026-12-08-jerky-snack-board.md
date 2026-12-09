@@ -7,7 +7,7 @@ description: Party season is here. Here's how I build a jerky snack board with J
 keywords: jerky snack board, carne seca snack board, jerky charcuterie board, jerky pairings, jerky fixx
 box: Snack Board
 hero: /img/blog/jerky-snack-board.webp
-hero_alt: A wooden snack board with a pile of Jerky Fixx carne seca, heat label cards for Garlic Parm, Green and X-Hot Green, and bags of Honey Teriyaki and Garlic Parm by the logo
+hero_alt: A wooden snack board loaded with Jerky Fixx carne seca, olives, nuts, jalapeños, cheese, crackers, limes and tomatoes, with the Jerky Fixx logo
 excerpt: Party season means snack boards. Here's how I'd build one around our carne seca, with flavor picks from mild to hot and the easy board foods I like next to each one.
 ---
 Hi, it's Aaliyah. December means a lot of people dropping by, and somebody always ends up standing around the kitchen counter picking at whatever's out. Lately my answer to that is a jerky snack board. It's easy to put together, it looks like you tried way harder than you did, and it gives everybody something to talk about besides the weather.
