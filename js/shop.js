@@ -7,6 +7,20 @@ const FORM_ENDPOINT = "https://script.google.com/macros/s/AKfycbyfya-gCc0M-n0NS9
 const GA_ID = ""; /* optional Google Analytics 4 ID, only loads after cookie consent */
 const RECIPIENTS = "jerkyfixx@gmail.com,dyadmarketects@gmail.com";
 
+/* ======== refresh starts at the top ========
+   Browsers put you back where you were when you reload. On a reload we jump to the top instead
+   (the home page has its own version of this in index.html). Back and forward still restore your spot. */
+(function(){
+  if(location.pathname==="/"||location.pathname==="/index.html"||!("scrollRestoration" in history))return;
+  let reload=false;
+  try{const n=performance.getEntriesByType("navigation")[0];reload=n?n.type==="reload":performance.navigation.type===1;}catch(_){}
+  if(!reload)return;
+  history.scrollRestoration="manual";
+  const top=()=>scrollTo(0,0);
+  top();addEventListener("DOMContentLoaded",top);addEventListener("load",()=>{top();requestAnimationFrame(top);});
+  addEventListener("pagehide",()=>{try{history.scrollRestoration="auto";}catch(_){}});
+})();
+
 /* ======== flavors ======== */
 const slug=s=>s.toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const FLAVORS=[
