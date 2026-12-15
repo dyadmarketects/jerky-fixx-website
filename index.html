@@ -625,7 +625,7 @@
             <div class="row2"><div class="field"><label for="c-street">Delivery address</label><input id="c-street" name="street" autocomplete="address-line1" placeholder="Street address"></div><div class="field"><label for="c-apt">Apt or gate code</label><input id="c-apt" name="apt" autocomplete="address-line2" placeholder="Optional"></div></div>
             <div class="addr-row"><div class="field"><label for="c-city">City</label><input id="c-city" name="city" autocomplete="address-level2" placeholder="Albuquerque"></div><div class="field"><label for="c-state">State</label><input id="c-state" name="state" autocomplete="address-level1" value="NM" maxlength="2"></div><div class="field"><label for="c-zip">ZIP</label><input id="c-zip" name="zip" autocomplete="postal-code" inputmode="numeric" maxlength="10"></div></div>
           </div>
-          <div class="pay-fields" id="payFields"><fieldset class="paypick" data-paypick><legend>Pay with</legend><label><input type="radio" name="pay" value="venmo" checked><span>Venmo</span></label><label><input type="radio" name="pay" value="cashapp"><span>Cash App</span></label><label><input type="radio" name="pay" value="dropoff"><span>Cash or Apple Pay at drop off</span></label></fieldset><p class="small ship-note" data-ship-note aria-live="polite">We drop off at your door in Albuquerque and Rio Rancho. Shipping costs may apply outside ABQ/Rio Rancho.</p></div>
+          <div class="pay-fields" id="payFields"><fieldset class="paypick" data-paypick><legend>Pay with</legend><label><input type="radio" name="pay" value="venmo" checked><span>Venmo</span></label><label><input type="radio" name="pay" value="cashapp"><span>Cash App</span></label><label><input type="radio" name="pay" value="dropoff"><span>Cash or Apple Pay at drop off</span></label></fieldset><p class="small ship-note" data-ship-note aria-live="polite">The Fixx Family hand delivers in Albuquerque and Rio Rancho. Shipping is available everywhere else, but additional fees may apply.</p></div>
         </div>
         <input class="hp" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div class="form-foot"><p class="small" id="cNote">Pay online with Venmo or Cash App right after you order, or cash or Apple Pay at drop off. Your dealer drops it at your door and sends a photo once it's delivered.</p><label class="robot"><input type="checkbox" name="consent" value="yes"><span class="box" aria-hidden="true"></span>I'm not a robot</label><button class="pill pill-lime" type="submit" id="cSend">Send order <span aria-hidden="true">↗</span></button></div>
@@ -754,10 +754,10 @@ try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPref
 catch(e){document.documentElement.classList.add("no-webgl");$("#loader").hidden=true;}
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(35,1,.1,100);camera.position.set(0,0,10);
-let VW=1,VH=1,mobile=false;
+let VW=1,VH=1,mobile=false,dprScale=1;
 function resize(){
   const w=innerWidth,h=innerHeight-(document.querySelector('.site-head')?.offsetHeight||0);mobile=w<820;
-  if(renderer){renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:1.75));renderer.setSize(w,h,false);}
+  if(renderer){renderer.setPixelRatio(Math.max(Math.min(1,devicePixelRatio),Math.min(devicePixelRatio,(mobile?1.5:1.75)*dprScale)));renderer.setSize(w,h,false);}
   camera.aspect=w/h;camera.updateProjectionMatrix();
   VH=2*10*Math.tan(THREE.MathUtils.degToRad(17.5));VW=VH*camera.aspect;
 }
@@ -914,7 +914,7 @@ const HERO_SPOTS=[
 const HERO=HERO_SPOTS.map(x=>x[0]);
 const HERO_FLY="lime";
 const SZ={lime:1.05,mango:1.15,garlic:1.0,parmesan:1.05,teriyaki:1.05,lemonpepper:1.2,lemon:1.0,pickles:1.05,chile:1.0,cheeto:.95,taki:.95};
-ready.then(()=>{
+const built=ready.then(()=>{
   if(!renderer)return;
   jerky=inst("jerky");trophy=inst("trophy");
   HERO_SPOTS.forEach(([n,dx,dy,dz,sz],i)=>{const o=inst(n);if(!o)return;
@@ -938,6 +938,16 @@ ready.then(()=>{
   sparks=new THREE.Points(sg,new THREE.PointsMaterial({size:.14,map:new THREE.CanvasTexture(dot),vertexColors:true,transparent:true,depthWrite:false}));sparks.visible=false;scene.add(sparks);
   ST.refresh();
 });
+/* compile every shader and upload every texture while the loader is still up, so nothing stalls the first time
+   an ingredient pops into view during the intro (that first show used to cost a visible hitch per ingredient) */
+const warmed=built.then(async()=>{
+  if(!renderer)return;
+  const hid=[];scene.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true;}});
+  try{if(renderer.compileAsync)await renderer.compileAsync(scene,camera);else renderer.compile(scene,camera);}catch(e){console.warn("warm",e);}
+  const seen=new Set();scene.traverse(o=>{if(!o.material)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{for(const k in m){const v=m[k];if(v&&v.isTexture&&!seen.has(v)){seen.add(v);try{renderer.initTexture(v);}catch(_){}}}});});
+  try{renderer.render(scene,camera);}catch(_){}
+  hid.forEach(o=>o.visible=false);
+}).catch(e=>console.warn("warm",e));
 
 /* ---------- loading screen ---------- */
 const boot=$("#boot"),bootPct=$("#bootPct"),bootFill=$("#bootFill"),bootMsg=$("#bootMsg"),bootIcons=[...document.querySelectorAll(".boot-icons img")],curtain=$("#bootCurtain"),skip=$("#bootSkip");
@@ -946,7 +956,7 @@ let shown=0,finished=false,msgI=0;
 document.documentElement.style.overflow="hidden";if(lenis)lenis.stop();
 const msgTimer=setInterval(()=>{msgI=(msgI+1)%MSGS.length;bootMsg.innerHTML=`<b>Dose ${msgI+1}</b> · ${MSGS[msgI]}`;},900);
 const fontsReady=document.fonts?document.fonts.ready:Promise.resolve();
-let allReady=false;Promise.all([ready,fontsReady]).then(()=>allReady=true);
+let allReady=false;Promise.all([ready,warmed,fontsReady]).then(()=>allReady=true);
 setTimeout(()=>skip.hidden=false,6000);
 skip.addEventListener("click",()=>{allReady=true;shown=1;});
 setTimeout(()=>{allReady=true;},25000);
@@ -963,16 +973,19 @@ function bootTick(){
 requestAnimationFrame(bootTick);
 function finishBoot(){
   finished=true;clearInterval(msgTimer);bootMsg.innerHTML="<b>Craving detected</b> · Cure incoming";
-  const tl=gsap.timeline({delay:reduce?0:.35,onComplete:()=>{boot.remove();curtain.remove();document.documentElement.style.overflow="";scrollTo(0,0);if(lenis){lenis.scrollTo(0,{immediate:true});lenis.start();}ST.refresh();hintCur=null;
+  /* unlock scrolling and re-measure while the curtain still covers the screen, so the intro starts on an idle main thread */
+  const settle=()=>{if(boot.isConnected)boot.remove();document.documentElement.style.overflow="";scrollTo(0,0);ST.refresh();measureOffsets();};
+  const tl=gsap.timeline({delay:reduce?0:.35,onComplete:()=>{if(boot.isConnected)settle();curtain.remove();if(lenis){lenis.scrollTo(0,{immediate:true});lenis.start();}hintCur=null;
     /* hero intro: rise + 360 twist on z + grow */
-    gsap.to(S,{intro:1,duration:reduce?0:2.4,ease:"power3.out"});gsap.to(S,{erupt:1,duration:reduce?0:2.8,delay:reduce?0:.9,ease:"power2.out"});booted=true;setHint($("#hero"));
+    gsap.to(S,{intro:1,duration:reduce?0:2.4,ease:"power3.out"});gsap.to(S,{erupt:1,duration:reduce?0:2.8,delay:reduce?0:.9,ease:"power2.out",onComplete:()=>document.body.classList.add("intro-done")});booted=true;setHint($("#hero"));
     const tgt=startHash&&document.querySelector(startHash);if(tgt){requestAnimationFrame(()=>{if(lenis)lenis.scrollTo(tgt,{offset:-60,immediate:true});else tgt.scrollIntoView();ST.update();history.replaceState(null,"",startHash);});}}});
   if(reduce){tl.set(boot,{autoAlpha:0});return;}
   tl.to(".boot-in",{scale:1.08,duration:.18,ease:"power2.out"})
     .to(".boot-in",{scale:.6,autoAlpha:0,duration:.35,ease:"power3.in"})
     .to(curtain,{yPercent:-100,duration:.55,ease:"power4.inOut"},"-=.1")
     .set(boot,{autoAlpha:0})
-    .to(curtain,{yPercent:-200,duration:.6,ease:"power4.inOut"});
+    .call(settle)
+    .to(curtain,{yPercent:-200,duration:.6,ease:"power4.inOut"},"+=.05");
 }
 
 /* ---------- per-frame placement ---------- */
@@ -995,14 +1008,26 @@ function resolve(L,box,floorY,iters=5){
 }
 const HL=[],LL=[];
 function place(o,x,y,z,s){o.position.set(x,y,z);o.scale.setScalar(Math.max(s,1e-4));o.visible=s>0.002;}
-function frame(){
+/* adaptive resolution: if the last 45 frames averaged slower than ~45fps, render 20% fewer pixels (down to 1x) */
+let fAcc=0,fN=0,fLast=0,fHold=0;
+function adapt(now){
+  if(fLast&&!document.hidden){const d=now-fLast;if(d<250){fAcc+=d;fN++;}}fLast=now;
+  if(fN<45||now<fHold)return;const avg=fAcc/fN;fAcc=fN=0;
+  if(avg<=22||!renderer)return;fHold=now+1500;
+  /* first drop the canvas shadow (cheapest win), then render fewer pixels */
+  if(!document.body.classList.contains("lowfx")){document.body.classList.add("lowfx");return;}
+  if(renderer.getPixelRatio()>1.01){dprScale=Math.max(.5,dprScale*.8);resize();}
+}
+function frame(now){
+  adapt(now||performance.now());
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
   /* tape marquee */
   tapeV*=.92;tapeX-=(0.6+Math.abs(tapeV)*6)*(reduce?0:1);
-  tracks.forEach((tr,i)=>{const w=tr.scrollWidth/2||1000;const x=((tapeX*(i%2?-1:1))%w+w)%w;tr.style.transform=`translate(${-x}px,-50%)`;});
-  /* hero: scrolls normally; one hero height of scroll = one orbit + the lime takeover */
+  /* reads first, writes after, so the browser never has to redo layout mid frame */
   const P=S.hero, hr=heroEl.getBoundingClientRect(), chh=Math.max(1,innerHeight-HH);
-  document.body.classList.toggle("capped",hr.top>HH-capEl.offsetHeight-2);document.body.classList.toggle("hero-on",P<.6);
+  tracks.forEach((tr,i)=>{const w=trackW[i]||1000;const x=((tapeX*(i%2?-1:1))%w+w)%w;tr.style.transform=`translate(${-x}px,-50%)`;});
+  /* hero: scrolls normally; one hero height of scroll = one orbit + the lime takeover */
+  document.body.classList.toggle("capped",hr.top>HH-capH-2);document.body.classList.toggle("hero-on",P<.6);
   const cf=1-smooth(.38,.62,P);heroCopy.style.opacity=String(cf);heroTapes.style.opacity=String(cf);
   const bIn=smooth(.84,.99,P);bridgeIn.style.opacity=String(bIn);bridgeIn.style.transform=`scale(${.9+.1*bIn})`;
   if(renderer && jerky){
@@ -1049,7 +1074,7 @@ function frame(){
             o20h.style.transform=`translate(${ctaOff.x+6}px,${ctaOff.y-bw*1.33-4}px) rotate(-8deg)`;}
           else if(ob>.01){pv.set(x,y,z).project(camera);const d=sc/((10-z)/10)/VH*ch;const bw=Math.min(d*.62,ctaOff.tape*.36);
             /* keep the whole badge in frame and above the warning tape */
-            const by=Math.max(capEl.offsetHeight+8,Math.min((1-pv.y)/2*ch-bw*.62,ctaOff.tape-bw*1.36-10));
+            const by=Math.max(capH+8,Math.min((1-pv.y)/2*ch-bw*.62,ctaOff.tape-bw*1.36-10));
             o20h.style.width=bw+"px";o20h.style.opacity=String(ob);
             o20h.style.transform=`translate(${(pv.x+1)/2*innerWidth-bw*.5}px,${by}px) rotate(-8deg)`;}
         } else { sc*=1-gone; }
@@ -1114,7 +1139,9 @@ function frame(){
 requestAnimationFrame(frame);
 /* layout offsets measured once (and on resize) instead of every animation frame */
 const ctaOff={x:0,y:0,ok:false,tape:9999},slotOff={t:0,h:0};
+const trackW=[];let capH=0;
 function measureOffsets(){
+  tracks.forEach((tr,i)=>{trackW[i]=tr.scrollWidth/2||1000;});capH=capEl?capEl.offsetHeight:0;
   if(heroCtas){const c=heroCtas.getBoundingClientRect(),h=heroEl.getBoundingClientRect();ctaOff.x=c.left-h.left;ctaOff.y=c.top-h.top;ctaOff.ok=c.width>0;}
   {const h=heroEl.getBoundingClientRect(),tp=heroEl.querySelector(".tape.t2")||heroTapes;if(tp){ctaOff.tape=tp.getBoundingClientRect().top-h.top;}}
   const sl=awEl&&awEl.querySelector(".aw-ui>div:nth-child(2)");if(sl){const a=awEl.getBoundingClientRect(),r=sl.getBoundingClientRect();slotOff.t=r.top-a.top;slotOff.h=r.height;}

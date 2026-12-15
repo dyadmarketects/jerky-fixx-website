@@ -152,7 +152,7 @@ const cashURL=amt=>`https://cash.app/$${PAY.cashtag}/${money(amt)}`;
 function newOrderId(){const A="ACDEFGHJKMNPQRTUVWXY34679",r=new Uint8Array(5);
   try{crypto.getRandomValues(r);}catch(_){for(let i=0;i<5;i++)r[i]=Math.random()*256;}
   return "JF-"+Array.from(r,b=>A[b%A.length]).join("");}
-const SHIP_DEFAULT="We drop off at your door in Albuquerque and Rio Rancho. Shipping costs may apply outside ABQ/Rio Rancho.";
+const SHIP_DEFAULT="The Fixx Family hand delivers in Albuquerque and Rio Rancho. Shipping is available everywhere else, but additional fees may apply.";
 const SHIP_OUT="That ZIP is outside our Albuquerque and Rio Rancho drop off area, so shipping costs may apply. We'll email your shipping cost and final total with pay buttons before you pay.";
 /* Instagram / Facebook in-app browsers don't always hand links off to the Venmo or Cash App app */
 const inApp=/Instagram|FBAN|FBAV|FB_IAB|Threads/i.test(navigator.userAgent||"");

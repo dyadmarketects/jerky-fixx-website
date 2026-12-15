@@ -2,23 +2,84 @@
 {"path": "/jerky/", "nav": "/jerky/", "crumb": "Jerky menu",
  "title": "Albuquerque Beef Jerky and Carne Seca Menu | Jerky Fixx",
  "description": "Beef jerky and carne seca made in Albuquerque, NM. 25 small batch flavors from green chile to Hot Cheeto, $7 and $20 bags, door drop off around ABQ.",
- "hero": {"eyebrow": "25 flavors <b>/</b> Small $7 <b>/</b> Large $20", "plain": "The jerky", "box": "Menu", "meta": "Small batch beef jerky and carne seca, made in Albuquerque, New Mexico", "icons": [["a","icon-flame"],["b","icon-cross"],["c","icon-bacon"]]},
  "body_class": "lg-page pg-page pg-jerky", "changefreq": "weekly", "priority": 0.9, "cta": true, "products": true,
  "og_image_alt": "Jerky Fixx beef jerky flavors and prices"}
 -->
+<section class="hero jhero" id="jhero" aria-labelledby="jheroTitle">
+  <div class="navcap" aria-hidden="true"></div>
+  <div class="nebula" aria-hidden="true"></div>
+  <div class="lightning" aria-hidden="true"></div>
+  <div class="pattern" aria-hidden="true"></div>
+  <div class="shade" aria-hidden="true"></div>
+  <canvas id="jstage" aria-hidden="true"></canvas>
+  <img class="no3d-jerky" src="/img/jerky-fixx-carne-seca-pile.webp" alt="A pile of Jerky Fixx carne seca" width="881" height="640" fetchpriority="high">
+  <div class="hero-copy">
+    <h1 class="headline" id="jheroTitle">
+      <span class="h-cure">PICK</span>
+      <span class="h-the">YOUR</span>
+      <span class="h-crave">FIXX</span>
+      <span class="sr-only">The Jerky Fixx beef jerky and carne seca menu</span>
+      <img class="icon ic-cross" src="/img/icon-cross.webp" alt="">
+      <img class="icon ic-bacon" src="/img/icon-bacon.webp" alt="">
+      <img class="icon ic-flame" src="/img/icon-flame.webp" alt="">
+    </h1>
+    <p class="hero-sub"><b>25+ small batch flavors</b>, from zero heat to X-Hot. Small bags are $7 and large bags are $20, hand delivered by the Fixx Family in Albuquerque and Rio Rancho.</p>
+    <div class="ctas">
+      <a class="btn btn-lime" href="#featured">Featured jerky</a>
+      <a class="btn btn-pink" href="#menu">All flavors</a>
+    </div>
+  </div>
+  <div class="tapes" aria-label="Warning! Flavors may cause addiction">
+    <div class="tape t2"><div class="whole"><div class="track"></div></div></div>
+    <div class="tape t3"><div class="whole"><div class="track"></div></div></div>
+  </div>
+</section>
+
 <div class="lg-body pg-intro-band">
 <div class="wrap">
-  <div class="pg-lead">
-    <p>Every bag is small batch beef jerky or carne seca made by our family in Albuquerque, New Mexico. Tap a flavor to see it big, pick a bag size and add it to your cart. When you send your order, pay right away with Venmo or Cash App or pay cash or Apple Pay at drop off, then the dealer drops it at your door and sends you a photo.</p>
+  <div class="pg-lead fam-lead">
+    <figure class="fam-pic"><img src="/img/family/fixx-family-2026-04.webp" alt="Joseph and Sabrina Garduno, the Fixx Family, posing together in Jerky Fixx jerseys at their booth" width="480" height="600" loading="lazy" decoding="async"></figure>
+    <blockquote class="fam-quote">
+      <p>Hey, we're the Fixx Family! Every bag of beef jerky and carne seca on this menu is made by us, in small batches, right here in Albuquerque. Tap a flavor to see it big, pick a bag size and add it to your cart. We hand deliver your jerky ourselves anywhere in Albuquerque and Rio Rancho. Not local? Shipping is available too, though additional fees may apply.</p>
+      <footer>Joseph and Sabrina, <cite>the Fixx Family</cite></footer>
+    </blockquote>
     <ul class="pg-facts">
       <li><b>Small bag</b> $7</li>
       <li><b>Large bag</b> $20</li>
       <li><b>Heat</b> 0 to 5</li>
-      <li><b>Delivery</b> Albuquerque and Rio Rancho</li>
+      <li><b>Hand delivered</b> Albuquerque and Rio Rancho</li>
+      <li><b>Shipping</b> Available, fees may apply</li>
+      <li><b>Pay</b> Venmo, Cash App, cash or Apple Pay</li>
     </ul>
   </div>
 </div>
 </div>
+
+<section class="featured" id="featured" aria-labelledby="featTitle">
+  <div class="wrap feat-in">
+    <figure class="feat-pic">
+      <img src="/img/family/fixx-family-2026-05.webp" alt="Sabrina Garduno holding a bag of Hot Mamma Cheeto carne seca" width="480" height="600" loading="lazy" decoding="async">
+      <img class="feat-badge" src="/img/flavors/hot-mamma-cheeto.webp" alt="" width="360" height="360" loading="lazy" decoding="async">
+      <figcaption>Sabrina with a fresh bag of Hot Mamma Cheeto</figcaption>
+    </figure>
+    <div class="feat-copy">
+      <p class="eyebrow ui">Featured jerky</p>
+      <h2 class="feat-h" id="featTitle">Hot Mamma <em>Cheeto</em></h2>
+      <div class="feat-heat" role="img" aria-label="Heat level 5 of 5"><span class="feat-pods" data-feat-pods></span><b>5/5</b> heat</div>
+      <p class="feat-d" data-feat-desc>Hot Mamma heat plus hot cheeto dust. Double trouble for spice fiends.</p>
+      <div class="feat-buy">
+        <fieldset class="feat-size"><legend class="sr-only">Bag size</legend>
+          <label><input type="radio" name="featSize" value="Small" checked><span>Small $7</span></label>
+          <label><input type="radio" name="featSize" value="Large"><span>Large $20</span></label>
+        </fieldset>
+        <div class="feat-qty"><button type="button" data-feat-q="-1" aria-label="One fewer bag">−</button><input id="featQty" type="number" min="1" max="50" value="1" inputmode="numeric" aria-label="How many bags"><button type="button" data-feat-q="1" aria-label="One more bag">+</button></div>
+        <button class="pill pill-lime feat-add" type="button" id="featAdd">Add to cart <span aria-hidden="true">+</span></button>
+      </div>
+      <p class="small feat-note">Our hottest pairing. Keep something cold nearby.</p>
+    </div>
+  </div>
+</section>
+
 {{section:menu}}
 <section class="glance" aria-labelledby="glanceMenu">
   <div class="wrap">
@@ -72,3 +133,16 @@
   </section>
 </div>
 </div>
+<!--scripts-->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<script type="module" src="/js/hero3d.js"></script>
+<script>
+/* featured jerky: Hot Mamma Cheeto add to cart (name, heat and description come from the shared flavor list) */
+(function(){const f=FLAVORS.find(x=>x.n==="Hot Mamma Cheeto");if(!f)return;
+  document.querySelector("[data-feat-pods]").innerHTML=podHTML(f.h);document.querySelector("[data-feat-desc]").textContent=f.d;
+  const q=document.getElementById("featQty"),clampQ=()=>{q.value=Math.max(1,Math.min(50,parseInt(q.value,10)||1));};
+  document.querySelectorAll("[data-feat-q]").forEach(b=>b.addEventListener("click",()=>{q.value=(parseInt(q.value,10)||1)+(+b.dataset.featQ);clampQ();}));
+  q.addEventListener("change",clampQ);
+  document.getElementById("featAdd").addEventListener("click",()=>{clampQ();const size=(document.querySelector('input[name="featSize"]:checked')||{}).value||"Small";Cart.add(f.s,size,+q.value);q.value=1;});
+})();
+</script>
