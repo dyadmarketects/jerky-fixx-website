@@ -54,7 +54,7 @@ excerpt: One or two sentences for the blog index card and RSS.
 
 - Jerky Fixx is a family-run, small batch beef jerky and carne seca business in Albuquerque, New Mexico. Owners: Joseph Garduno and Sabrina Penn Garduno. Their daughter Aaliyah Penn is studying web design and manages the website.
 - 25 flavors, heat 0 to 5 (see `FLAVORS` in `js/shop.js`). Top sellers: X-Hot Green, Hot Cheetos, Garlic Parm, Takis, Honey Teriyaki, Mango Habanero, Hot Cheeto Pickle, Lemon Pepper.
-- Small bag $7, large bag $20. Pay online with Venmo or Cash App right after ordering (the amount fills in), or cash or Apple Pay at drop off. Shipping costs may apply outside Albuquerque and Rio Rancho.
+- Small bag $7, large bag $20. Pay online with Venmo or Cash App right after ordering (Venmo fills in the total; Cash App is paid from the phone app), or cash or Apple Pay at drop off. Shipping costs may apply outside Albuquerque and Rio Rancho.
 - Order on the site (`/jerky/`, `/cart.html` or `/contact/`). The crew texts to set up drop off, the dealer drops the order at your door and sends a photo once delivered. Text or call 505-922-5683 or 505-364-0678, email jerkyfixx@gmail.com.
 - Found at pop ups, festivals and ball games around Albuquerque and Rio Rancho. Won Most Exotic Flavor and Best Booth at New Mexico Jerky Fest.
 - Past event: New Mexico Jerky Fest, Halloween Edition, Oct 31, 2026 at Isleta Resort and Casino. No upcoming events are announced yet; say "Stay tuned for upcoming events" and point to socials and event alerts. Never invent event dates.

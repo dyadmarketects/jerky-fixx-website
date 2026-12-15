@@ -1306,3 +1306,9 @@ html.ps-open,html.ps-open body{overflow:hidden}
 .pay a:focus-visible{outline:3px solid #fff;outline-offset:2px}
 /* phones: city on its own row, then state + a ZIP box wide enough to read (the cart and order form rules above were overriding this) */
 @media (max-width:560px){.cp-check .addr-row,.ct-form .addr-row{grid-template-columns:72px minmax(0,1fr)}}
+.ps-qr-big{align-items:center;gap:18px}
+.ps-qr-big .ps-qr-img{width:168px;height:168px}
+.ps-qr-note{display:grid;gap:6px;font-size:13px;line-height:1.45;color:var(--fog)}
+.ps-code{font:600 26px/1.1 var(--f-ui);letter-spacing:.12em;color:#fff;user-select:all}
+.ps-inline{border:0;background:none;padding:0;min-height:0;color:var(--lime);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ps-inline:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
