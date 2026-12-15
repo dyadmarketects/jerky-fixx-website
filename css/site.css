@@ -1272,17 +1272,18 @@ html.ps-open,html.ps-open body{overflow:hidden}
 .ps-fine b{color:#fff}
 .ps-body a:not(.ps-go){color:var(--lime)}
 .ps-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.07)}
-.ps-seg button{min-height:42px;border:0;border-radius:999px;background:transparent;color:#fff;font:600 13px var(--f-ui);letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+.ps-seg button{min-height:44px;border:0;border-radius:999px;background:transparent;color:#fff;font:600 13px var(--f-ui);letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
 .ps-seg button[aria-pressed="true"]{background:#fff;color:var(--ink)}
 .ps-steps{list-style:none;margin:0;padding:0;display:grid;gap:16px;counter-reset:ps}
 .ps-steps>li{display:grid;gap:10px;padding:16px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--hair);counter-increment:ps;position:relative}
 .ps-steps>li::before{content:"Step " counter(ps);font:500 11px var(--f-ui);letter-spacing:.18em;text-transform:uppercase;color:var(--fog)}
 .ps-steps>li.now{border-color:var(--lime)}
 .ps-go{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:12px 18px;border-radius:999px;font:600 16px var(--f-ui);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;text-align:center}
-.ps-go.venmo{background:#008cff;color:#fff}
+.ps-go.venmo{background:#0074de;color:#fff}
 .ps-go.cash{background:#00d632;color:#0d0410}
 .ps-copy{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 16px;border-radius:999px;background:rgba(255,255,255,.08);font:600 18px var(--f-ui);letter-spacing:.12em}
-.ps-copy .pill{min-height:40px;padding:8px 16px}
+.ps-copy .pill{min-height:44px;padding:8px 16px}
+.ps-warn{color:var(--tape)}
 .ps-qr{display:flex;align-items:center;gap:14px}
 .ps-qr-img{flex:none;width:120px;height:120px;padding:6px;border-radius:12px;background:#fff}
 .ps-qr-img svg{display:block;width:100%;height:100%}
@@ -1303,3 +1304,5 @@ html.ps-open,html.ps-open body{overflow:hidden}
 .ps-chip button:focus-visible{outline:3px solid var(--ink);outline-offset:-4px;border-radius:999px}
 .pay a{font-family:var(--f-ui);font-size:14px;letter-spacing:.1em;text-transform:uppercase;padding:8px 14px;background:var(--lime);color:var(--ink);text-decoration:none}
 .pay a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* phones: city on its own row, then state + a ZIP box wide enough to read (the cart and order form rules above were overriding this) */
+@media (max-width:560px){.cp-check .addr-row,.ct-form .addr-row{grid-template-columns:72px minmax(0,1fr)}}

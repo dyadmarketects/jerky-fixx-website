@@ -66,6 +66,8 @@ var PAY_METHODS = { venmo: 'Venmo', cashapp: 'Cash App', dropoff: 'Cash or Apple
 
 /** Extra columns on the Orders tab (added after Page, so older rows keep lining up). */
 var ORDER_EXTRA = ['Order #', 'Pay with', 'Payment status', 'Payer name', 'Paid at', 'Shipping', 'Final total'];
+/** Bag prices. Keep in step with data/flavors.json (the site's prices); the order total is worked out from these, not trusted from the browser. */
+var PRICE = { Small: 7, Large: 20 };
 var COL = { name: 2, email: 3, phone: 4, address: 5, message: 7, items: 8, total: 9, id: 11, pay: 12, status: 13, payer: 14, paidAt: 15, ship: 16, final: 17 };
 
 /** Shown as the "from" name on emails. Address is the script owner's Gmail. */
@@ -156,8 +158,19 @@ function doPost(e) {
       var zip = (String(data.address).match(/\b(\d{5})(?:-\d{4})?\s*$/) || [])[1];
       data.local = zip ? /^871/.test(zip) : String(p.local) !== 'no';
       data.status = startStatus_(data);
+      // Work the total out from our own prices; flag anything that doesn't add up for the owners.
+      var badSize = false, changed = false;
+      (data.items || []).forEach(function (it) {
+        if (PRICE.hasOwnProperty(it.size)) {
+          var real = PRICE[it.size] * it.qty;
+          if (it.price === null || Math.abs(it.price - real) > 0.005) changed = true;
+          it.price = real;
+        } else badSize = true;
+      });
       var sum = (data.items || []).reduce(function (a, it) { return a + (it.price || 0); }, 0);
-      data.totalMismatch = data.total !== null && Math.abs(sum - data.total) > 0.005;
+      changed = changed || data.total === null || Math.abs(sum - data.total) > 0.005;
+      data.totalMismatch = badSize || changed;
+      if (!badSize) data.total = Math.round(sum * 100) / 100;
     }
 
     var problem = validate_(data);
@@ -174,6 +187,8 @@ function doPost(e) {
       return jsonOut_({ ok: false, error: 'We are busy right now. Please try again in a moment.' });
     }
     try {
+      // A retried request for the same order number must not make a second row or resend every email.
+      if (data.form === 'order' && findOrderRow_(getSheet_('order'), data.id)) return jsonOut_({ ok: true, id: data.id });
       appendRow_(data);
       SpreadsheetApp.flush();
     } finally {
@@ -182,18 +197,19 @@ function doPost(e) {
 
     // ---- 4. Emails. The row is already saved, so a mail failure is
     //         logged but does not make the visitor's submission fail. ----
-    try {
-      sendNotification_(data);
-      if (data.form === 'order') { try { textOrder_(data.name, data.phone, data.address, itemLines_(data.items).join(', '), (data.total === null ? '' : '$' + formatMoney_(data.total)) + ' ' + data.id + ' ' + (data.local ? (PAY_METHODS[data.pay] || '').toUpperCase() : 'SHIPPING QUOTE NEEDED')); } catch (err) { console.error(err); } }
-    } catch (mailErr) {
-      console.log('Notification email failed: ' + mailErr);
-    }
+    // Customer email first, so the daily quota always covers the email with their pay buttons.
     if (data.form === 'order') {
       try {
         sendCustomerConfirmation_(data);
       } catch (mailErr2) {
         console.log('Customer confirmation failed: ' + mailErr2);
       }
+    }
+    try {
+      sendNotification_(data);
+      if (data.form === 'order' && MailApp.getRemainingDailyQuota() > SMS_TO.length + 10) { try { textOrder_(data.name, data.phone, data.address, itemLines_(data.items).join(', '), (data.total === null ? '' : '$' + formatMoney_(data.total)) + ' ' + data.id + ' ' + (data.local ? (PAY_METHODS[data.pay] || '').toUpperCase() : 'SHIPPING QUOTE NEEDED')); } catch (err) { console.error(err); } }
+    } catch (mailErr) {
+      console.log('Notification email failed: ' + mailErr);
     }
 
     return jsonOut_(data.form === 'order' ? { ok: true, id: data.id } : { ok: true });
@@ -339,7 +355,13 @@ function getSheet_(form) {
   if (!sheet) sheet = ss.insertSheet(tabName);
 
   if (form === 'order' && sheet.getLastRow() > 0 && sheet.getRange(1, COL.id).getValue() !== ORDER_EXTRA[0]) {
-    sheet.getRange(1, COL.id, 1, ORDER_EXTRA.length).setValues([ORDER_EXTRA]).setFontWeight('bold').setBackground('#fde68a');
+    if (sheet.getMaxColumns() < COL.final) sheet.insertColumnsAfter(sheet.getMaxColumns(), COL.final - sheet.getMaxColumns());
+    // Only claim columns K to Q if they're empty, so nothing the owners added by hand gets overwritten.
+    if (sheet.getRange(1, COL.id, 1, ORDER_EXTRA.length).getDisplayValues()[0].join('') === '') {
+      sheet.getRange(1, COL.id, 1, ORDER_EXTRA.length).setValues([ORDER_EXTRA]).setFontWeight('bold').setBackground('#fde68a');
+    } else {
+      throw new Error('Orders tab columns K to Q are in use. Move them before turning on pay online.');
+    }
   }
   if (sheet.getLastRow() === 0) {
     var header = sheet.getRange(1, 1, 1, HEADERS.length);
@@ -420,7 +442,7 @@ function sendNotification_(d) {
     ['Topic', esc_(d.topic), d.topic],
     ['Message', esc_(d.message).replace(/\n/g, '<br>'), d.message],
     ['Items', lines.map(esc_).join('<br>'), lines.join('\n')],
-    ['Total', d.total === null ? '' : '$' + esc_(formatMoney_(d.total)) + (d.totalMismatch ? ' <b style="color:#b91c1c;">(does not match the item prices, check before charging)</b>' : ''), d.total === null ? '' : '$' + formatMoney_(d.total) + (d.totalMismatch ? ' (does not match the item prices, check before charging)' : '')],
+    ['Total', d.total === null ? '' : '$' + esc_(formatMoney_(d.total)) + (d.totalMismatch ? ' <b style="color:#b91c1c;">(the website total didn\'t match our prices, check the items before you take payment)</b>' : ''), d.total === null ? '' : '$' + formatMoney_(d.total) + (d.totalMismatch ? ' (the website total didn\'t match our prices, check the items before you take payment)' : '')],
     ['Page', esc_(d.page), d.page],
     ['Received', esc_(Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'EEE MMM d, yyyy h:mm a z')), '']
   ].filter(function (r) { return r[1] !== ''; });
@@ -462,7 +484,7 @@ function sendCustomerConfirmation_(d) {
   var payNow = d.local && d.pay !== 'dropoff' && d.total !== null;
 
   var intro;
-  if (!d.local) intro = 'Thanks, your order is in! You\'re outside our Albuquerque and Rio Rancho drop off area, so shipping costs may apply. We\'ll text and email your shipping cost and final total with a one tap pay link. Nothing to pay yet.';
+  if (!d.local) intro = 'Thanks, your order is in! You\'re outside our Albuquerque and Rio Rancho drop off area, so shipping costs may apply. We\'ll email your shipping cost and final total with one tap pay buttons. Nothing to pay yet.';
   else if (d.pay === 'dropoff') intro = 'Thanks, your order is in! Have cash or Apple Pay ready when your dealer drops it off. They\'ll text you first to set up a time, and send a photo once it\'s delivered.';
   else intro = 'Thanks, your order is in! If you haven\'t paid yet, tap a button below. Venmo fills in the amount and your order number for you. On Cash App, the amount fills in, just add ' + d.id + ' in the "For" line. We\'ll email you a receipt as soon as your payment lands, then your dealer texts you to set up drop off.';
 
@@ -527,7 +549,7 @@ function payButtonsHtml_(amount, id) {
     return '<a href="' + esc_(href) + '" style="display:inline-block;margin:0 8px 8px 0;padding:13px 22px;border-radius:999px;background:' + bg + ';color:' + fg + ';font-weight:bold;font-size:15px;text-decoration:none;">' + esc_(label) + '</a>';
   };
   return '<div style="margin:16px 0 6px;">' +
-    btn(venmoUrl_(amount, id), '#008cff', '#ffffff', 'Pay ' + amt + ' on Venmo') +
+    btn(venmoUrl_(amount, id), '#0074de', '#ffffff', 'Pay ' + amt + ' on Venmo') +
     btn(cashUrl_(amount), '#00d632', '#0d0410', 'Pay ' + amt + ' on Cash App') +
     '</div>' +
     '<div style="font-size:12px;color:#6b7280;margin-bottom:12px;">Venmo shows ' + esc_(PAY.venmoName) + ' (@' + esc_(PAY.venmo) + '). Cash App is $' + esc_(PAY.cashtag) + '. On Cash App, add <b>' + esc_(id) + '</b> in the "For" line.</div>';
@@ -623,6 +645,7 @@ function handlePayment_(p) {
     o = readOrder_(sheet, row);
     if (String(o.email).toLowerCase() !== email) return { ok: true };
     if (/^Paid/.test(o.status)) return { ok: true };
+    if ((status === 'sent' && /^Customer says sent/.test(o.status)) || (status === 'dropoff' && /switched/.test(o.status))) return { ok: true };
     if (pay) sheet.getRange(row, COL.pay).setValue(PAY_METHODS[pay]);
     if (status === 'sent') {
       sheet.getRange(row, COL.status).setValue('Customer says sent on ' + (PAY_METHODS[pay] || o.pay) + ', check the app');
@@ -652,14 +675,16 @@ function handlePayment_(p) {
       name: SENDER_NAME
     });
   } catch (err) { console.log('Payment note email failed: ' + err); }
+  // No extra texts here: Venmo and Cash App already notify the owners when money lands, and this saves the daily email quota.
   return { ok: true };
 }
 
-/** The owners' buttons: ?a=paid|ship&id=JF-XXXXX&k=signature (&go=1 to do it). */
+/** The owners' buttons: ?a=paid|ship&id=JF-XXXXX&k=signature (&go=1 to do it). Emails go out after the sheet lock is released. */
 function handleAction_(q) {
   var a = String(q.a || ''), id = cleanId_(q.id);
   if (!id || (a !== 'paid' && a !== 'ship') || !safeEqual_(q.k, sig_(a, id))) return page_('Link not valid', '<p>This link doesn\'t look right. Open the button from the order email again.</p>');
   var base = WEB_APP_URL + '?a=' + a + '&id=' + encodeURIComponent(id) + '&k=' + encodeURIComponent(q.k);
+  var send = null, done = null;
   var lock = LockService.getScriptLock();
   try { lock.waitLock(LOCK_WAIT_MS); } catch (e) { return page_('Busy', '<p>Try again in a moment.</p>'); }
   try {
@@ -673,7 +698,8 @@ function handleAction_(q) {
     if (a === 'paid') {
       if (/^Paid/.test(o.status)) return page_('Already paid', summary + '<p>Marked paid ' + esc_(o.paidAt) + '. The receipt already went out.</p>');
       if (String(q.go) !== '1') {
-        return page_('Mark ' + id + ' paid?', summary + '<p>Only tap this after you see $' + esc_(formatMoney_(o.due)) + ' in Venmo or Cash App (or you collected it at drop off). The customer gets a receipt email.</p>' +
+        var shipWarn = /^Needs shipping quote/.test(o.status) ? '<p style="color:#b91c1c;"><b>Heads up:</b> this order is outside Albuquerque and Rio Rancho and no shipping has been added yet. If it ships, use <a href="' + esc_(actionUrl_('ship', id)) + '">Add shipping</a> first.</p>' : '';
+        return page_('Mark ' + id + ' paid?', summary + shipWarn + '<p>Only tap this after you see $' + esc_(formatMoney_(o.due)) + ' in Venmo or Cash App (or you collected it at drop off). The customer gets a receipt email.</p>' +
           '<p><a class="b g" href="' + esc_(base + '&go=1') + '">Yes, mark paid and send receipt</a></p>');
       }
       var when = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'MMM d, yyyy h:mm a');
@@ -681,30 +707,46 @@ function handleAction_(q) {
       sheet.getRange(row, COL.paidAt).setValue(when);
       SpreadsheetApp.flush();
       o.status = 'Paid'; o.paidAt = when;
-      try { sendReceipt_(o); } catch (err) { console.log('Receipt failed: ' + err); return page_('Marked paid', summary + '<p>Saved as paid, but the receipt email didn\'t send (daily email limit?). Reply to the customer by hand.</p>'); }
-      return page_('Paid ✓', '<p><b>' + esc_(id) + '</b> is marked paid and the receipt went to ' + esc_(o.email) + '.</p><p>Next: text ' + esc_(o.name) + ' at ' + esc_(o.phone) + ' to set up drop off.</p>');
+      send = function () { sendReceipt_(o); };
+      done = page_('Paid ✓', '<p><b>' + esc_(id) + '</b> is marked paid and the receipt went to ' + esc_(o.email) + '.</p><p>Next: text ' + esc_(o.name) + ' at ' + esc_(o.phone) + (o.ship !== null ? ' when it ships.' : ' to set up drop off.') + '</p>');
+    } else {
+      // a === 'ship'
+      if (/^Paid/.test(o.status)) return page_('Already paid', summary);
+      if (String(q.go) !== '1') {
+        return page_('Shipping for ' + id, summary + '<p>Deliver to:<br>' + esc_(o.address).replace(/\n/g, '<br>') + '</p>' +
+          '<form method="get" action="' + esc_(WEB_APP_URL) + '" target="_top"><input type="hidden" name="a" value="ship"><input type="hidden" name="id" value="' + esc_(id) + '"><input type="hidden" name="k" value="' + esc_(q.k) + '"><input type="hidden" name="go" value="1">' +
+          '<label>Shipping cost ($)<br><input name="ship" type="number" min="0" max="500" step="0.01" inputmode="decimal" required></label>' +
+          '<p><button class="b" type="submit">Email the customer their final total</button></p></form>');
+      }
+      var ship = parseMoney_(q.ship);
+      if (ship === null || ship > 500) return page_('Check the amount', '<p>Type a shipping cost between 0 and 500.</p><p><a href="' + esc_(base) + '">Try again</a></p>');
+      var final = Math.round(((o.total || 0) + ship) * 100) / 100;
+      // A reload of the "Sent" page must not email the customer again.
+      if (/^Final total sent/.test(o.status) && o.ship !== null && Math.abs(o.ship - ship) < 0.005 && String(q.resend) !== '1') {
+        return page_('Already sent', summary + '<p>' + esc_(o.name) + ' already got this total. <a href="' + esc_(base + '&go=1&ship=' + formatMoney_(ship) + '&resend=1') + '">Send it again</a></p>');
+      }
+      sheet.getRange(row, COL.ship).setValue('$' + formatMoney_(ship));
+      sheet.getRange(row, COL.final).setValue('$' + formatMoney_(final));
+      sheet.getRange(row, COL.status).setValue('Final total sent, waiting for payment');
+      SpreadsheetApp.flush();
+      o.ship = ship; o.final = final; o.due = final;
+      send = function () { sendFinalTotal_(o); };
+      done = page_('Sent ✓', '<p>Want them to see it fast? Text ' + esc_(o.name) + ' at ' + esc_(o.phone) + ': "Your Jerky Fixx total is $' + esc_(formatMoney_(final)) + ', the pay buttons are in your email."</p><p>' + esc_(o.name) + ' got their final total of <b>$' + esc_(formatMoney_(final)) + '</b> ($' + esc_(formatMoney_(o.total)) + ' + $' + esc_(formatMoney_(ship)) + ' shipping) with Venmo and Cash App buttons.</p>' +
+        '<p>When the money lands: <a class="b g" href="' + esc_(actionUrl_('paid', id)) + '">Mark paid and send receipt</a></p>');
     }
-
-    // a === 'ship'
-    if (/^Paid/.test(o.status)) return page_('Already paid', summary);
-    if (String(q.go) !== '1') {
-      return page_('Shipping for ' + id, summary + '<p>Deliver to:<br>' + esc_(o.address).replace(/\n/g, '<br>') + '</p>' +
-        '<form method="get" action="' + esc_(WEB_APP_URL) + '" target="_top"><input type="hidden" name="a" value="ship"><input type="hidden" name="id" value="' + esc_(id) + '"><input type="hidden" name="k" value="' + esc_(q.k) + '"><input type="hidden" name="go" value="1">' +
-        '<label>Shipping cost ($)<br><input name="ship" type="number" min="0" max="500" step="0.01" inputmode="decimal" required></label>' +
-        '<p><button class="b" type="submit">Email the customer their final total</button></p></form>');
-    }
-    var ship = parseMoney_(q.ship);
-    if (ship === null || ship > 500) return page_('Check the amount', '<p>Type a shipping cost between 0 and 500.</p><p><a href="' + esc_(base) + '">Try again</a></p>');
-    var final = Math.round(((o.total || 0) + ship) * 100) / 100;
-    sheet.getRange(row, COL.ship).setValue('$' + formatMoney_(ship));
-    sheet.getRange(row, COL.final).setValue('$' + formatMoney_(final));
-    sheet.getRange(row, COL.status).setValue('Final total sent, waiting for payment');
-    SpreadsheetApp.flush();
-    o.ship = ship; o.final = final; o.due = final;
-    try { sendFinalTotal_(o); } catch (err2) { console.log('Final total email failed: ' + err2); return page_('Saved', '<p>Saved $' + esc_(formatMoney_(final)) + ', but the email didn\'t send. Text the customer the total by hand.</p>'); }
-    return page_('Sent ✓', '<p>' + esc_(o.name) + ' got their final total of <b>$' + esc_(formatMoney_(final)) + '</b> ($' + esc_(formatMoney_(o.total)) + ' + $' + esc_(formatMoney_(ship)) + ' shipping) with Venmo and Cash App buttons.</p>' +
-      '<p>When the money lands: <a class="b g" href="' + esc_(actionUrl_('paid', id)) + '">Mark paid and send receipt</a></p>');
   } finally { lock.releaseLock(); }
+  try { send(); } catch (err) {
+    console.log('Action email failed: ' + err);
+    return page_('Saved, but the email didn\'t send', '<p>The sheet is updated, but the email to the customer didn\'t go out (maybe the daily email limit). Reply to them by hand.</p>');
+  }
+  return done;
+}
+
+/** Run once from the Apps Script editor after pasting this code (before redeploying): makes the signing key and adds the Orders columns. */
+function setupPayOnline() {
+  secret_();
+  getSheet_('order');
+  console.log('Pay online is set up. Email quota left today: ' + MailApp.getRemainingDailyQuota());
 }
 
 /** Final total (with shipping) to a customer outside the drop off area. */

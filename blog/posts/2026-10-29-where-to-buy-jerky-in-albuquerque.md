@@ -24,7 +24,7 @@ This is the easy one. Pick your flavors on the [full menu](/jerky/), add them to
 
 Here is what happens next:
 
-- **We text to confirm.** A real person from the crew reaches out to double check your order and details.
+- **We text you.** A real person from the crew reaches out to set up your drop off.
 - **You pay how you like.** Pay online with Venmo or Cash App right after you order, or cash or Apple Pay at drop off.
 - **The dealer comes to you.** Our dealer drops the order at your door and sends you a photo once it's delivered, so you know it's sitting on your step and not in a mystery spot.
 

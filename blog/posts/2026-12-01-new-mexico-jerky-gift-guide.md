@@ -65,7 +65,7 @@ If they really do have everything, give them something nobody else can. We do cu
 This part is easy, and it's the same for gifts as it is for your own snack stash.
 
 1. **Pick your flavors.** Browse all 25 on the [full jerky menu](/jerky/) and add them to your [cart](/cart.html), or use the [contact page](/contact/).
-2. **We text to confirm.** A real person from my family checks your order with you.
+2. **We text you.** A real person from my family sets up your drop off with you.
 3. **Pay your way.** Pay online with Venmo or Cash App right after you order (the amount fills in for you), or cash or Apple Pay at drop off.
 4. **We drop it at the door.** Your dealer delivers in Albuquerque or Rio Rancho and sends you a photo once it's dropped off. That photo is kind of perfect for gifts, because you know it got there.
 
