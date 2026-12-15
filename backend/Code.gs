@@ -60,7 +60,7 @@ var SMS_TO = ['5059225683@tmomail.net', '5053135169@tmomail.net', '5053640678@tm
 /** The /exec URL of this web app (used for the Mark paid / Add shipping buttons in emails). */
 var WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyfya-gCc0M-n0NS9uyxu2yrDhKvfiqastBYMOBVLC4QVR02kXjqnRKjsl-rr6PtdGD/exec';
 
-/** Where customers pay. Venmo fills in the amount and the note. Cash App is paid in its phone app (the link may not fill in the amount), so the customer types it. */
+/** Where customers pay. Venmo fills in the amount and the note. Cash App is paid in its phone app; the link fills in the amount and the customer pastes the order number as the note. */
 var PAY = { venmo: 'Anthony-Garduno-7', venmoName: 'Joseph Garduno', cashtag: 'garden777420' };
 var PAY_METHODS = { venmo: 'Venmo', cashapp: 'Cash App', dropoff: 'Cash or Apple Pay at drop off' };
 
@@ -486,7 +486,7 @@ function sendCustomerConfirmation_(d) {
   var intro;
   if (!d.local) intro = 'Thanks, your order is in! You\'re outside our Albuquerque and Rio Rancho drop off area, so shipping costs may apply. We\'ll email your shipping cost and final total with one tap pay buttons. Nothing to pay yet.';
   else if (d.pay === 'dropoff') intro = 'Thanks, your order is in! Have cash or Apple Pay ready when your dealer drops it off. They\'ll text you first to set up a time, and send a photo once it\'s delivered.';
-  else intro = 'Thanks, your order is in! If you haven\'t paid yet, tap a button below. Venmo fills in the amount and your order number for you. On Cash App (phone only), send ' + (d.total === null ? 'your total' : '$' + formatMoney_(d.total)) + ' to $' + PAY.cashtag + ' and add ' + d.id + ' in the "For" line. We\'ll email you a receipt as soon as your payment lands, then your dealer texts you to set up drop off.';
+  else intro = 'Thanks, your order is in! If you haven\'t paid yet, tap a button below. Venmo fills in the amount and your order number for you. On Cash App (phone only), the amount fills in too, just add ' + d.id + ' as the note. We\'ll email you a receipt as soon as your payment lands, then your dealer texts you to set up drop off.';
 
   var htmlBody =
     '<div style="font-family:Arial,Helvetica,sans-serif;color:#1f2937;max-width:560px;">' +
@@ -552,11 +552,11 @@ function payButtonsHtml_(amount, id) {
     btn(venmoUrl_(amount, id), '#0074de', '#ffffff', 'Pay ' + amt + ' on Venmo') +
     btn(cashUrl_(amount), '#00d632', '#0d0410', 'Pay ' + amt + ' on Cash App') +
     '</div>' +
-    '<div style="font-size:12px;color:#6b7280;margin-bottom:12px;">Venmo shows ' + esc_(PAY.venmoName) + ' (@' + esc_(PAY.venmo) + '). Cash App is $' + esc_(PAY.cashtag) + '. On Cash App, add <b>' + esc_(id) + '</b> in the "For" line.</div>';
+    '<div style="font-size:12px;color:#6b7280;margin-bottom:12px;">Venmo shows ' + esc_(PAY.venmoName) + ' (@' + esc_(PAY.venmo) + '). Cash App is $' + esc_(PAY.cashtag) + '. On Cash App (phone only), add <b>' + esc_(id) + '</b> as the note.</div>';
 }
 function payLinksText_(amount, id) {
   return 'Pay $' + formatMoney_(amount) + ' on Venmo: ' + venmoUrl_(amount, id) + '\n' +
-    'Pay $' + formatMoney_(amount) + ' on Cash App: ' + cashUrl_(amount) + ' (add ' + id + ' in the "For" line)';
+    'Pay $' + formatMoney_(amount) + ' on Cash App: ' + cashUrl_(amount) + ' (add ' + id + ' as the note)';
 }
 
 /** Items box shared by the confirmation, final total and receipt emails. */
@@ -753,7 +753,7 @@ function setupPayOnline() {
 function sendFinalTotal_(o) {
   var firstName = (String(o.name).split(' ')[0]) || 'friend';
   var amt = '$' + formatMoney_(o.final);
-  var intro = 'Your shipping cost is $' + formatMoney_(o.ship) + ', so your final total is ' + amt + '. Tap a button to pay. Venmo fills in the amount and your order number. On Cash App (phone only), send ' + amt + ' to $' + PAY.cashtag + ' and add ' + o.id + ' in the "For" line. We\'ll email a receipt as soon as it lands.';
+  var intro = 'Your shipping cost is $' + formatMoney_(o.ship) + ', so your final total is ' + amt + '. Tap a button to pay. Venmo fills in the amount and your order number. On Cash App (phone only), the amount fills in too, just add ' + o.id + ' as the note. We\'ll email a receipt as soon as it lands.';
   MailApp.sendEmail({
     to: o.email,
     subject: 'Your Jerky Fixx total for order ' + o.id + ': ' + amt,

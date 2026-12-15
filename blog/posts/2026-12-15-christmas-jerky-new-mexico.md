@@ -74,7 +74,7 @@ We're a family business without a storefront, so here's how it works.
 
 1. **Pick your flavors.** Add them to your [cart](/cart.html) from the menu, or send us a message on the [contact page](/contact/).
 2. **Wait for our text.** Somebody from my family confirms the order with you.
-3. **Pay how you like.** Pay online with Venmo or Cash App right after you order (Venmo fills in your total), or cash or Apple Pay at drop off.
+3. **Pay how you like.** Pay online with Venmo or Cash App right after you order (your total fills in for you), or cash or Apple Pay at drop off.
 4. **Check your door.** Your dealer drops it off in Albuquerque or Rio Rancho and sends you a photo once it's delivered.
 
 If you need your order by Christmas, please don't wait until the last minute. Text us at 505-922-5683 or 505-364-0678, tell us what day you need it, and ask what we can do. I'd rather you hear a real answer from a real person than guess.
