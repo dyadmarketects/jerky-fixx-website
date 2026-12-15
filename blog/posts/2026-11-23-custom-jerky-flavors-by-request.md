@@ -20,6 +20,8 @@ A custom flavor is a batch my family makes for you because you asked for it. It'
 
 It's the reason we love being a small family business. Big brands can't make one batch for one person. We can, and honestly it's some of the most fun my dad has in the kitchen.
 
+![Hands sprinkling red chile seasoning from a wooden scoop onto a long strip of beef jerky](/img/photos/seasoning-jerky-hero-1200.webp) | Seasoning goes on by hand, one strip at a time.
+
 ## A recent one: sweet meets savory
 
 Here's a recent example so you can see how far a request can go. Somebody asked for a sweet and savory batch, and my dad came back with a Cinnamon Toast Crunch carne seca: cinnamon sugar crumbs pressed into the jerky and whole cereal squares on top.

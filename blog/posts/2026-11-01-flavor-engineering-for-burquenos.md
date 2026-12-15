@@ -20,6 +20,8 @@ It goes beyond snacks, too. Think about a plate of enchiladas smothered in green
 
 That's the palate we cook for. Our base is always the same: small batch carne seca, thin cut beef, a heavy hand on the seasoning and a long, slow dry. What changes is how we stack flavors on top of it.
 
+![A single strip of beef jerky heavily coated in red chile seasoning, shown up close](/img/photos/seasoned-jerky-cutout.webp) | Up close: every ridge of the strip holds seasoning.
+
 ## How we engineer a flavor
 
 We don't have a lab coat, but we do have a process.

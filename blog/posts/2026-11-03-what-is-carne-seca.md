@@ -20,6 +20,8 @@ Carne seca is Spanish for "dried meat." At Jerky Fixx, that means dried, seasone
 
 So is carne seca the same as jerky? Pretty much, yes. Both are dried, seasoned beef. Carne seca is the traditional New Mexico name for it, and it's a name people here feel at home with. You'll see us use both words all over this site, and that isn't an accident. Some people are looking for jerky in Albuquerque, some are looking for carne seca, and we want everybody to end up in the same happy place.
 
+![A pile of thin, dark dried beef strips on a wooden board next to a bowl of shredded dried beef, limes and dried red chiles](/img/photos/carne-seca-board-limes.webp) | Thin dried beef strips, shredded dried beef, limes and dried red chiles.
+
 ## Carne seca in English
 
 If you searched "carne seca en inglés," the answer is simple: carne seca means "dried meat" in English, and in New Mexico it almost always means dried, seasoned beef. En español: la carne seca es carne de res seca y sazonada, y la nuestra se hace en pequeños lotes aquí en Albuquerque.

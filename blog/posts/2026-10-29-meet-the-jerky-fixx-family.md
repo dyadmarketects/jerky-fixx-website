@@ -18,6 +18,8 @@ Our little motto says it all: made with love, faith and family. Jerky Fixx is a 
 
 We started making carne seca for the people we love, and the people we love kept asking for more. Now there are 25 flavors, and a lot of folks around the 505 who can't quit.
 
+![The whole Fixx Family smiling behind their Jerky Fixx booth with Jerky Fest trophies, balloons and bags of jerky](/img/photos/fixx-family-booth-2026-960.webp) | The Fixx Family behind the booth at Jerky Fest.
+
 ## Joseph Garduno and Sabrina Penn Garduno
 
 My parents are Jerky Fixx. Joseph and Sabrina are husband and wife, and it all comes down to good food, fun flavors and feeding people they care about. You'll usually find them behind the table at pop ups, festivals and softball games, handing out samples and talking flavor with whoever walks up.

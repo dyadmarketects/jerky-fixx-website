@@ -133,22 +133,27 @@ function bindForm(id,build,done){
 function orderPayload(fd){
   if(!Cart.items.length)return {error:"Add at least one flavor to your order first."};
   if(String(fd.phone||"").replace(/\D/g,"").length<7)return {error:"Add a phone number so the dealer can text you to confirm."};
-  const pay=PAY.methods[fd.pay]?fd.pay:"venmo";
-  return {form:"order",id:newOrderId(),pay,local:isLocalZip(fd.zip)?"yes":"no",name:fd.name,email:fd.email,phone:fd.phone||"",address:addrOf(fd),message:fd.message||"",items:JSON.stringify(Cart.lines()),total:String(Cart.total()),consent:fd.consent,hp:""};
+  return {form:"order",id:newOrderId(),pay:"",local:isLocalZip(fd.zip)?"yes":"no",name:fd.name,email:fd.email,phone:fd.phone||"",address:addrOf(fd),message:fd.message||"",items:JSON.stringify(Cart.lines()),total:String(Cart.total()),consent:fd.consent,hp:""};
 }
 
-/* ======== pay online: Venmo + Cash App links with the amount filled in ========
-   No payment processor and no fees from us: the links open the owners' Venmo / Cash App with the order total
-   (and on Venmo, the order number) already filled in. The customer taps "I sent it", the owners see the money
-   land in their app and tap "Mark paid" in the order email, and the backend emails the customer a receipt. */
-const PAY={venmo:"Anthony-Garduno-7",venmoName:"Joseph Garduno",cashtag:"garden777420",
-  methods:{venmo:"Venmo",cashapp:"Cash App",dropoff:"Cash or Apple Pay at drop off"}};
+/* ======== pay online: Venmo, Cash App and Apple Pay (Apple Cash) with no processor and no fees ========
+   After "Place order" the pay sheet lets the customer pick and switch freely; nothing goes to the owners until they
+   tap "I sent it" (or choose drop off). Then the backend sends the ONE owner alert with the method they really used
+   (or, if they never say, an alert after 10 minutes). The owners tap "Mark paid" and the customer gets a receipt.
+   Venmo fills in the amount and note, Cash App fills in the amount, Apple Cash opens Messages to the shop's iPhone. */
+const PAY={venmo:"Anthony-Garduno-7",venmoName:"Joseph Garduno",cashtag:"garden777420",applePhone:"5053640678",
+  methods:{venmo:"Venmo",cashapp:"Cash App",applepay:"Apple Pay (Apple Cash)",dropoff:"Cash or Apple Pay at drop off"}};
 /* door drop off area: Albuquerque and Rio Rancho ZIPs all start with 871 (Rio Rancho is 87124, 87144, 87174) */
 const isLocalZip=z=>/^871\d\d/.test(String(z||"").trim());
 const money=n=>{n=Math.round((+n||0)*100)/100;return n%1?n.toFixed(2):String(n);};
 const payNote=id=>"Jerky Fixx order "+id;
 const venmoURL=(amt,id)=>`https://venmo.com/${PAY.venmo}?txn=pay&amount=${money(amt)}&note=${encodeURIComponent(payNote(id))}`;
 const cashURL=amt=>`https://cash.app/$${PAY.cashtag}/${money(amt)}`;
+const applePhoneTxt=()=>PAY.applePhone.replace(/(\d{3})(\d{3})(\d{4})/,"$1-$2-$3");
+const appleMsg=(amt,id)=>`${payNote(id)}, sending $${money(amt)} by Apple Cash`;
+const appleURL=(amt,id)=>`sms:+1${PAY.applePhone}&body=${encodeURIComponent(appleMsg(amt,id))}`;
+const appleQR=(amt,id)=>`SMSTO:+1${PAY.applePhone}:${appleMsg(amt,id)}`;
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent||"")||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 function newOrderId(){const A="ACDEFGHJKMNPQRTUVWXY34679",r=new Uint8Array(5);
   try{crypto.getRandomValues(r);}catch(_){for(let i=0;i<5;i++)r[i]=Math.random()*256;}
   return "JF-"+Array.from(r,b=>A[b%A.length]).join("");}
@@ -156,44 +161,54 @@ const SHIP_DEFAULT="The Fixx Family hand delivers in Albuquerque and Rio Rancho.
 const SHIP_OUT="That ZIP is outside our Albuquerque and Rio Rancho drop off area, so shipping costs may apply. We'll email your shipping cost and final total with pay buttons before you pay.";
 /* Instagram / Facebook in-app browsers don't always hand links off to the Venmo or Cash App app */
 const inApp=/Instagram|FBAN|FBAV|FB_IAB|Threads/i.test(navigator.userAgent||"");
-/* keep the submit button and the shipping note in step with the pay choice, ZIP and cart total */
-function payLabel(f){if(!f||!f.querySelector("[data-paypick]"))return;
-  const btn=f.querySelector('[type="submit"]'),pay=(f.querySelector('input[name="pay"]:checked')||{}).value||"venmo";
+/* keep the submit button and the shipping note in step with the ZIP and cart total */
+function payLabel(f){if(!f||!f.querySelector("[data-ship-note]"))return;
+  const btn=f.querySelector('[type="submit"]');
   const zip=String((f.querySelector('[name="zip"]')||{}).value||"").trim(),out=/^\d{5}/.test(zip)&&!isLocalZip(zip);
   const note=f.querySelector("[data-ship-note]"),nt=out?SHIP_OUT:SHIP_DEFAULT;if(note&&note.textContent!==nt){note.textContent=nt;note.classList.toggle("warn",out);}
-  const pk=f.querySelector("[data-paypick] legend");if(pk)pk.textContent=out?"Pay with (once we send your total)":"Pay with";
   if(f.dataset.kind==="question")return;
-  const n=Cart.total(),now=pay!=="dropoff"&&!out&&n>0;
+  const n=Cart.total(),now=!out&&n>0;
   if(btn&&btn.firstChild&&btn.firstChild.nodeType===3)btn.firstChild.textContent=now?`Place order & pay $${money(n)} `:(f.id==="contactForm"?"Send order ":"Place order ");}
-function bindPayPick(){document.querySelectorAll("form [data-paypick]").forEach(p=>{const f=p.closest("form");
-  ["change","input"].forEach(ev=>f.addEventListener(ev,e=>{if(e.target.name==="pay"||e.target.name==="zip"||e.target.name==="kind")payLabel(f);}));
+function bindPayPick(){document.querySelectorAll("form [data-ship-note]").forEach(p=>{const f=p.closest("form");
+  ["change","input"].forEach(ev=>f.addEventListener(ev,e=>{if(e.target.name==="zip"||e.target.name==="kind")payLabel(f);}));
   Cart.on(()=>payLabel(f));payLabel(f);});}
 
 const PayFlow={key:"jf_order",el:null,last:null,
   get(){const o=store.get(this.key,null);return o&&o.id&&Date.now()-o.ts<3*864e5?o:null;},
   put(o){store.set(this.key,o);this.chip();},
   start(d){let items=[];try{items=JSON.parse(d.items);}catch(_){}
-    const o={id:d.id,total:+d.total,pay:d.pay,local:d.local==="yes",email:d.email,name:d.name,items,ts:Date.now(),status:"new"};
+    const o={id:d.id,total:+d.total,pay:"venmo",local:d.local==="yes",email:d.email,name:d.name,items,ts:Date.now(),status:"new"};
     this.put(o);this.open();},
-  /* tell the backend what happened (sent the money / switched to drop off). Best effort: a failure never blocks the customer. */
+  /* tell the backend what happened (sent the money / chose drop off). This is what triggers the owners' alert. */
   async report(o,status,payer){const r=await sendForm({form:"payment",id:o.id,email:o.email,name:o.name,pay:o.pay,status,payer:payer||"",total:String(o.total),consent:"yes",hp:""});return r&&r.ok;},
   html(o){const amt="$"+money(o.total),id=esc(o.id);
     const head=`<p class="ps-kick"><span class="ps-tick" aria-hidden="true"></span>Order <b>${id}</b> is in</p>`;
     if(!o.local)return head+`<h2 id="psT">Shipping costs may apply</h2><p>You're outside our Albuquerque and Rio Rancho drop off area. We'll email your shipping cost and final total with one tap pay buttons. Nothing to pay yet.</p><p class="ps-fine">Your order details are in your email (${esc(o.email)}).</p><button class="pill pill-lime wide" type="button" data-ps="close">Sounds good</button>`;
-    if(o.status==="sent")return head+`<h2 id="psT">Thanks, we'll take it from here</h2><p>We'll confirm your ${esc(PAY.methods[o.pay]||"")} payment of ${amt} as soon as it lands and email you a receipt. Your dealer will text you to set up drop off and sends a photo once it's delivered.</p>${o.err?`<p class="ps-fine">Our note didn't go through, but no worries. If you don't get a receipt soon, text ${id} to <a href="sms:+15059225683">505-922-5683</a>.</p>`:""}<button class="pill pill-lime wide" type="button" data-ps="close">Done</button>`;
-    if(o.pay==="dropoff")return head+`<h2 id="psT">Pay ${amt} at drop off</h2><p>Have cash or Apple Pay ready when your dealer drops off your order. They'll text you first to set up a time.</p><p class="ps-or">Rather pay now?</p><div class="ps-alt"><button class="pill pill-light" type="button" data-ps="pay" data-m="venmo">Venmo</button><button class="pill pill-light" type="button" data-ps="pay" data-m="cashapp">Cash App</button></div><button class="pill pill-lime wide" type="button" data-ps="close">Done</button>`;
-    const v=o.pay==="venmo",url=v?venmoURL(o.total,o.id):cashURL(o.total),desk=matchMedia("(hover:hover) and (pointer:fine)").matches&&innerWidth>820;
-    return head+`<h2 id="psT">Almost done! Pay <span>${amt}</span></h2>
-<div class="ps-seg" role="group" aria-label="Pay with"><button type="button" data-ps="pay" data-m="venmo" aria-pressed="${v}">Venmo</button><button type="button" data-ps="pay" data-m="cashapp" aria-pressed="${!v}">Cash App</button></div>
-<ol class="ps-steps"><li>${v?`<a class="ps-go venmo" href="${url}" target="_blank" rel="noopener" data-ps="go">Pay ${amt} on Venmo <span aria-hidden="true">↗</span></a>
-<p class="ps-fine">Opens Venmo with ${amt} and your order number already filled in. It shows <b>${esc(PAY.venmoName)}</b> (@${esc(PAY.venmo)}), that's us.</p>${inApp?`<p class="ps-fine ps-warn">In Instagram or Facebook? If Venmo doesn't open, tap ⋯ and choose Open in browser, or use the pay button in your order email.</p>`:""}
-${desk?`<div class="ps-qr"><div class="ps-qr-img" data-qr="${esc(url)}" role="img" aria-label="QR code for the Venmo payment"></div><p class="ps-fine">Rather use your phone? Scan this with your phone's camera.</p></div>`:""}`
-:desk?`<p class="ps-fine">Cash App payments go through on your phone, not your computer. Scan this with your phone's camera and Cash App opens with <b>${amt}</b> to <b>$${esc(PAY.cashtag)}</b> (${esc(PAY.venmoName)}) filled in.</p>
+    if(o.status==="sent")return head+`<h2 id="psT">Thanks, we'll take it from here</h2><p>We let the Fixx Family know you sent ${amt} by ${esc(PAY.methods[o.pay]||"")}. We'll email you a receipt as soon as it lands, then your dealer texts you to set up drop off and sends a photo once it's delivered.</p>${o.err?`<p class="ps-fine">Our note didn't go through, but no worries. Text ${id} to <a href="sms:+15059225683">505-922-5683</a> so we know it's coming.</p>`:""}<button class="pill pill-lime wide" type="button" data-ps="close">Done</button><button class="ps-link" type="button" data-ps="redo">Paid a different way? Fix it</button>`;
+    if(o.pay==="dropoff")return head+`<h2 id="psT">Pay ${amt} at drop off</h2><p>Got it. Have cash or Apple Pay ready when your dealer drops off your order. They'll text you first to set up a time.</p>${o.err?`<p class="ps-fine">Our note didn't go through. Text ${id} to <a href="sms:+15059225683">505-922-5683</a> so we know you're paying at drop off.</p>`:""}<p class="ps-or">Rather pay now?</p><div class="ps-alt ps-alt3"><button class="pill pill-light" type="button" data-ps="pay" data-m="venmo">Venmo</button><button class="pill pill-light" type="button" data-ps="pay" data-m="cashapp">Cash App</button><button class="pill pill-light" type="button" data-ps="pay" data-m="applepay">Apple Pay</button></div><button class="pill pill-lime wide" type="button" data-ps="close">Done</button>`;
+    const m=o.pay,desk=matchMedia("(hover:hover) and (pointer:fine)").matches&&innerWidth>820;
+    const seg=`<div class="ps-seg ps-seg3" role="group" aria-label="Pay with">${["venmo","cashapp","applepay"].map(k=>`<button type="button" data-ps="pay" data-m="${k}" aria-pressed="${m===k}">${k==="applepay"?"Apple Pay":PAY.methods[k]}</button>`).join("")}</div>`;
+    const qr=(data,label,note)=>`<div class="ps-qr"><div class="ps-qr-img" data-qr="${esc(data)}" role="img" aria-label="${esc(label)}"></div><p class="ps-fine">${note}</p></div>`;
+    const warn=app=>inApp?`<p class="ps-fine ps-warn">In Instagram or Facebook? If ${app} doesn't open, tap ⋯ and choose Open in browser, or use the pay info in your order email.</p>`:"";
+    let step1="",who="";
+    if(m==="venmo"){const url=venmoURL(o.total,o.id);who="Venmo";
+      step1=`<a class="ps-go venmo" href="${url}" target="_blank" rel="noopener" data-ps="go">Pay ${amt} on Venmo <span aria-hidden="true">↗</span></a>
+<p class="ps-fine">Opens Venmo with ${amt} and your order number already filled in. It shows <b>${esc(PAY.venmoName)}</b> (@${esc(PAY.venmo)}), that's us.</p>${warn("Venmo")}${desk?qr(url,"QR code for the Venmo payment","Rather use your phone? Scan this with your phone's camera."):""}`;}
+    else if(m==="cashapp"){const url=cashURL(o.total);who="Cash App";
+      step1=desk?`<p class="ps-fine">Cash App payments go through on your phone, not your computer. Scan this with your phone's camera and Cash App opens with <b>${amt}</b> to <b>$${esc(PAY.cashtag)}</b> (${esc(PAY.venmoName)}) filled in.</p>
 <div class="ps-qr ps-qr-big"><div class="ps-qr-img" data-qr="${esc(url)}" role="img" aria-label="QR code that opens Cash App to pay ${esc(PAY.cashtag)}"></div><div class="ps-qr-note"><span>Cash App asks for a note. Type</span><b class="ps-code">${id}</b><span>No worries if you skip it, just tell us your Cash App name below.</span></div></div>
 <p class="ps-fine">Want to pay right here on your computer? <button type="button" class="ps-inline" data-ps="pay" data-m="venmo">Use Venmo instead</button></p>`
 :`<a class="ps-go cash" href="${url}" target="_blank" rel="noopener" data-ps="go">Pay ${amt} on Cash App <span aria-hidden="true">↗</span></a>
-<p class="ps-fine">Opens Cash App with ${amt} to <b>$${esc(PAY.cashtag)}</b> (${esc(PAY.venmoName)}) filled in. Cash App asks for a note: we copy your order number when you tap, so just paste it there.</p><p class="ps-copy"><b>${id}</b><button type="button" class="pill pill-light" data-ps="copy">Copy</button></p><p class="sr-only" aria-live="polite" data-ps-live></p>${inApp?`<p class="ps-fine ps-warn">In Instagram or Facebook? If Cash App doesn't open, tap ⋯ and choose Open in browser, or use the pay button in your order email.</p>`:""}`}</li>
-<li><form class="ps-sent" data-ps="sentform"><label for="psPayer">Sent it? Tell us the name on your ${v?"Venmo":"Cash App"} so we can match it fast <small>(${v?"optional":"helps a lot on Cash App"})</small></label><input id="psPayer" name="payer" autocomplete="name" maxlength="80" placeholder="Name on your ${v?"Venmo":"Cash App"}"><button class="pill pill-lime wide" type="submit">I sent ${amt}</button></form></li></ol>
+<p class="ps-fine">Opens Cash App with ${amt} to <b>$${esc(PAY.cashtag)}</b> (${esc(PAY.venmoName)}) filled in. Cash App asks for a note: we copy your order number when you tap, so just paste it there.</p><p class="ps-copy"><b>${id}</b><button type="button" class="pill pill-light" data-ps="copy">Copy</button></p><p class="sr-only" aria-live="polite" data-ps-live></p>${warn("Cash App")}`;}
+    else{who="Apple Cash";const num=applePhoneTxt();
+      const how=`<ol class="ps-how"><li>Messages opens to <b>${num}</b> (the Fixx Family) with your order number typed in.</li><li>Tap <b>+</b> next to the message box, then <b>Apple Cash</b>.</li><li>Type <b>${amt}</b> and tap Send.</li></ol>`;
+      step1=isIOS?`<a class="ps-go apple" href="${appleURL(o.total,o.id)}" data-ps="go"><span aria-hidden="true"></span> Pay ${amt} with Apple Cash</a>${how}${warn("Messages")}`
+        :desk?`<p class="ps-fine">Apple Pay to a person goes through Apple Cash in Messages on your iPhone. Scan this with your iPhone camera to open Messages with your order number typed in.</p>${qr(appleQR(o.total,o.id),"QR code that opens Messages to "+num,"Then tap <b>+</b>, choose <b>Apple Cash</b>, type <b>"+amt+"</b> and send.")}`
+        :`<p class="ps-fine">Apple Pay to a person works through Apple Cash on an iPhone. On an iPhone, text <b>${num}</b>, tap <b>+</b>, choose <b>Apple Cash</b> and send <b>${amt}</b> with <b>${id}</b> in the message. Not on an iPhone? <button type="button" class="ps-inline" data-ps="pay" data-m="venmo">Use Venmo</button> or <button type="button" class="ps-inline" data-ps="pay" data-m="cashapp">Cash App</button>.</p>`;}
+    return head+`<h2 id="psT">Almost done! Pay <span>${amt}</span></h2>${seg}
+<p class="ps-fine ps-switch">Pick any way you like and switch anytime. We only tell the Fixx Family how you paid once you tap "I sent it".</p>
+<ol class="ps-steps"><li>${step1}</li>
+<li><form class="ps-sent" data-ps="sentform"><label for="psPayer">Sent it? Tell us the name on your ${who} so we can match it fast <small>(${m==="venmo"?"optional":"helps a lot"})</small></label><input id="psPayer" name="payer" autocomplete="name" maxlength="80" placeholder="Name on your ${who}"><button class="pill pill-lime wide" type="submit">I sent ${amt}</button></form></li></ol>
 <button class="ps-link" type="button" data-ps="dropoff">I'd rather pay cash or Apple Pay at drop off</button>
 <p class="ps-fine">Your order details are in your email (${esc(o.email)}). Questions? Text <a href="sms:+15059225683">505-922-5683</a>.</p>`;},
   open(){const o=this.get();if(!o)return;this.last=document.activeElement;
@@ -218,8 +233,9 @@ ${desk?`<div class="ps-qr"><div class="ps-qr-img" data-qr="${esc(url)}" role="im
     if(a==="close")return this.close();
     if(a==="copy")return this.copy(o,t);
     if(a==="go"){if(o.pay==="cashapp")this.copy(o,this.el.querySelector('[data-ps="copy"]'));this.el.classList.add("went");return;}
-    if(a==="pay"){o.pay=t.dataset.m;if(o.status==="dropoff")o.status="new";this.put(o);this.draw(o);const g=this.el.querySelector(".ps-go");if(g)g.focus();return;}
-    if(a==="dropoff"){o.pay="dropoff";o.status="dropoff";this.put(o);this.draw(o);this.report(o,"dropoff");const d=this.el.querySelector(".ps-body .pill-lime");if(d)d.focus();}},
+    if(a==="redo"){o.status="new";o.err=false;this.put(o);this.draw(o);const g=this.el.querySelector(".ps-seg button");if(g)g.focus();return;}
+    if(a==="pay"){o.pay=t.dataset.m;if(o.status==="dropoff"){o.status="new";o.err=false;}this.put(o);this.draw(o);const g=this.el.querySelector(".ps-go")||this.el.querySelector(`[data-m="${o.pay}"]`);if(g)g.focus();return;}
+    if(a==="dropoff"){o.pay="dropoff";o.status="dropoff";this.put(o);this.draw(o);this.report(o,"dropoff").then(ok=>{if(!ok){o.err=true;this.put(o);this.draw(o);}});const d=this.el.querySelector(".ps-body .pill-lime");if(d)d.focus();}},
   async sent(e){e.preventDefault();const o=this.get();if(!o)return;const f=e.target,btn=f.querySelector("button");btn.disabled=true;btn.textContent="Sending…";
     const payer=String(f.payer.value||"").trim().slice(0,80);const ok=await this.report(o,"sent",payer);
     o.status="sent";o.err=!ok;this.put(o);this.draw(o);const d=this.el.querySelector(".ps-body .pill-lime");if(d)d.focus();},
@@ -274,7 +290,7 @@ if(JFConsent.el){
       const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus();}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus();}});
     addEventListener("resize",()=>{if(innerWidth>1180)close(false);});}
   document.querySelectorAll("button.copy").forEach(b=>b.addEventListener("click",()=>{const v=b.dataset.copy;try{navigator.clipboard.writeText(v).then(()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1500)})}catch(_){}}));
-  const on=document.getElementById("orderNow");if(on)on.addEventListener("click",e=>{if(Cart.count()){e.preventDefault();location.href="/cart.html";}});
+  /* Order now always opens the jerky menu (the cart icon is right next to it) */
   updateBadge();bindPayPick();PayFlow.init();
 })();
 

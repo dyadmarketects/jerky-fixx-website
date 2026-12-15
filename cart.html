@@ -88,14 +88,14 @@
         <div class="cart-sum"><span>Total</span><b id="cpTotal">$0</b></div>
         <form class="jf-form checkout" id="checkoutForm" data-form="order" novalidate>
           <h2 id="coTitle">Checkout</h2>
-          <p class="small">Place your order, then pay with Venmo or Cash App (your total fills in for you). Rather pay cash or Apple Pay? Do it at drop off. Your dealer texts to set up drop off and sends a photo once it's delivered.</p>
+          <p class="small">Place your order, then pay with Venmo, Cash App or Apple Pay right away (we fill in your total and order number), or pay cash at drop off. Your dealer texts to set up drop off and sends a photo once it's delivered.</p>
           <div class="row2"><div class="field"><label for="co-name">Name</label><input id="co-name" name="name" autocomplete="name" required></div><div class="field"><label for="co-phone">Phone</label><input id="co-phone" name="phone" type="tel" autocomplete="tel" required></div></div>
           <div class="field"><label for="co-email">Email</label><input id="co-email" name="email" type="email" autocomplete="email" required></div>
           <div class="row2"><div class="field"><label for="co-street">Delivery address</label><input id="co-street" name="street" autocomplete="address-line1" placeholder="Street address"></div><div class="field"><label for="co-apt">Apt or gate code</label><input id="co-apt" name="apt" autocomplete="address-line2" placeholder="Optional"></div></div>
           <div class="addr-row"><div class="field"><label for="co-city">City</label><input id="co-city" name="city" autocomplete="address-level2" placeholder="Albuquerque"></div><div class="field"><label for="co-state">State</label><input id="co-state" name="state" autocomplete="address-level1" value="NM" maxlength="2"></div><div class="field"><label for="co-zip">ZIP</label><input id="co-zip" name="zip" autocomplete="postal-code" inputmode="numeric" maxlength="10"></div></div>
           <div class="field"><label for="co-msg">Drop-off notes (where to leave it, timing)</label><textarea id="co-msg" name="message" rows="2"></textarea></div>
           <input class="hp" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-                    <fieldset class="paypick" data-paypick><legend>Pay with</legend><label><input type="radio" name="pay" value="venmo" checked><span>Venmo</span></label><label><input type="radio" name="pay" value="cashapp"><span>Cash App</span></label><label><input type="radio" name="pay" value="dropoff"><span>Cash or Apple Pay at drop off</span></label></fieldset><p class="small ship-note" data-ship-note aria-live="polite">The Fixx Family hand delivers in Albuquerque and Rio Rancho. Shipping is available everywhere else, but additional fees may apply.</p>
+                    <p class="small ship-note" data-ship-note aria-live="polite">The Fixx Family hand delivers in Albuquerque and Rio Rancho. Shipping is available everywhere else, but additional fees may apply.</p>
           <label class="robot"><input type="checkbox" name="consent" value="yes"><span class="box" aria-hidden="true"></span>I'm not a robot</label>
           <button class="pill pill-lime wide" type="submit">Place order <span aria-hidden="true">↗</span></button>
           <p class="form-msg" role="status"></p>

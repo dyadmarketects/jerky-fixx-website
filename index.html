@@ -180,7 +180,7 @@
     </nav>
     <div class="head-cta">
       <a class="cart-btn" id="cartBtn" href="/cart.html" aria-label="View cart"><svg width="22" height="20" viewBox="0 0 20 18" aria-hidden="true"><path d="M0 1h3.2l2.6 10.2h10.6L19 4H5.2" fill="none" stroke="#0d0410" stroke-width="2"/><circle cx="7.5" cy="15.5" r="1.6" fill="#0d0410"/><circle cx="15" cy="15.5" r="1.6" fill="#0d0410"/></svg><span class="cart-count" id="cartCount" hidden>0</span></a>
-      <a class="pill pill-dark" id="orderNow" href="#menu">Order now <span aria-hidden="true">↗</span></a>
+      <a class="pill pill-dark" id="orderNow" href="/jerky/">Order now <span aria-hidden="true">↗</span></a>
     </div>
     <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mnav"><span></span><span></span><span></span></button>
   </div>
@@ -379,7 +379,7 @@
   <div class="wrap">
     <div class="fam-grid">
       <div class="fam-media">
-        <figure class="fam-hero"><img src="/img/jerky-fixx-family-booth.webp" alt="The Jerky Fixx family behind their booth table at a New Mexico event" width="664" height="784" loading="lazy"><figcaption>The Fixx Family, posted up</figcaption></figure>
+        <figure class="fam-hero"><img src="/img/photos/fixx-family-booth-2026.webp" srcset="/img/photos/fixx-family-booth-2026-960.webp 960w, /img/photos/fixx-family-booth-2026.webp 1920w" sizes="(max-width:820px) 92vw, 640px" alt="The whole Fixx Family smiling behind their Jerky Fixx booth with Jerky Fest trophies, balloons and bags of jerky" width="1920" height="1080" loading="lazy"><figcaption>The Fixx Family, posted up</figcaption></figure>
         <div class="fam-clip"><video id="batchVid" poster="/vid/batch-poster.jpg" muted loop playsinline preload="none"><source src="/vid/batch.mp4" type="video/mp4"></video><span class="rec">Fresh batch</span></div>
       </div>
       <div class="fam-copy">
@@ -625,10 +625,10 @@
             <div class="row2"><div class="field"><label for="c-street">Delivery address</label><input id="c-street" name="street" autocomplete="address-line1" placeholder="Street address"></div><div class="field"><label for="c-apt">Apt or gate code</label><input id="c-apt" name="apt" autocomplete="address-line2" placeholder="Optional"></div></div>
             <div class="addr-row"><div class="field"><label for="c-city">City</label><input id="c-city" name="city" autocomplete="address-level2" placeholder="Albuquerque"></div><div class="field"><label for="c-state">State</label><input id="c-state" name="state" autocomplete="address-level1" value="NM" maxlength="2"></div><div class="field"><label for="c-zip">ZIP</label><input id="c-zip" name="zip" autocomplete="postal-code" inputmode="numeric" maxlength="10"></div></div>
           </div>
-          <div class="pay-fields" id="payFields"><fieldset class="paypick" data-paypick><legend>Pay with</legend><label><input type="radio" name="pay" value="venmo" checked><span>Venmo</span></label><label><input type="radio" name="pay" value="cashapp"><span>Cash App</span></label><label><input type="radio" name="pay" value="dropoff"><span>Cash or Apple Pay at drop off</span></label></fieldset><p class="small ship-note" data-ship-note aria-live="polite">The Fixx Family hand delivers in Albuquerque and Rio Rancho. Shipping is available everywhere else, but additional fees may apply.</p></div>
+          <div class="pay-fields" id="payFields"><p class="small ship-note" data-ship-note aria-live="polite">The Fixx Family hand delivers in Albuquerque and Rio Rancho. Shipping is available everywhere else, but additional fees may apply.</p></div>
         </div>
         <input class="hp" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <div class="form-foot"><p class="small" id="cNote">Pay online with Venmo or Cash App right after you order, or cash or Apple Pay at drop off. Your dealer drops it at your door and sends a photo once it's delivered.</p><label class="robot"><input type="checkbox" name="consent" value="yes"><span class="box" aria-hidden="true"></span>I'm not a robot</label><button class="pill pill-lime" type="submit" id="cSend">Send order <span aria-hidden="true">↗</span></button></div>
+        <div class="form-foot"><p class="small" id="cNote">Pay with Venmo, Cash App or Apple Pay right after you order, or cash at drop off. Your dealer drops it at your door and sends a photo once it's delivered.</p><label class="robot"><input type="checkbox" name="consent" value="yes"><span class="box" aria-hidden="true"></span>I'm not a robot</label><button class="pill pill-lime" type="submit" id="cSend">Send order <span aria-hidden="true">↗</span></button></div>
         <p class="form-msg full" role="status"></p>
       </form>
     </div>

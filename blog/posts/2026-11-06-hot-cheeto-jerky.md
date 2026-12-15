@@ -25,6 +25,8 @@ There's also a third member of the family, **Hot Mamma Cheeto**, which is a 5. M
 
 @video(/vid/blog/hot-cheeto-jerky.mp4, /vid/blog/hot-cheeto-jerky.jpg) Fresh Hot Cheeto jerky, up close.
 
+![Red chile coated beef jerky on a board with fresh chiles and lime](/img/photos/red-chile-jerky-board.webp) | Red seasoning, fresh chiles and lime.
+
 ## Why Hot Cheetos on jerky even makes sense
 
 If you grew up around here, you probably don't need convincing. Hot Cheetos with lime after school is basically a New Mexico food group. Chile goes on everything here, and we love snacks that are sweet, sour, salty and spicy all in one bite.
