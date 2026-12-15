@@ -72,7 +72,7 @@ If you're feeding a big group with mixed heat tolerance, like at a party or a ba
 
 My favorite way to find a mild favorite is to grab a few small bags and taste them side by side. A small bag is $7 and a large bag is $20, so small bags make it easy to try three or four flavors without committing to one. Once you know which one the kids keep stealing, go big on that one next time.
 
-You can see every flavor and its heat number on our [menu](/#menu). Add what you want to your [cart](/cart.html) and send your order. The crew texts you to confirm, our dealer drops it off at your door, and you get a photo once it's delivered. We take Cash App, Venmo, Apple Pay or cash.
+You can see every flavor and its heat number on our [menu](/#menu). Add what you want to your [cart](/cart.html) and send your order. The crew texts you to confirm, our dealer drops it off at your door, and you get a photo once it's delivered. Pay online with Venmo or Cash App when you order, or cash or Apple Pay at drop off.
 
 ## Taste it in person
 

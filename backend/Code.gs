@@ -10,14 +10,33 @@
  *      (tab + header row are created on first use).
  *   2. Sends ONE notification email to the Jerky Fixx inboxes
  *      (reply-to = the customer).
- *   3. For orders only, sends the customer a short confirmation.
+ *   3. For orders only, sends the customer a confirmation with
+ *      one tap Venmo / Cash App pay buttons (amount filled in).
+ *
+ * Pay online (no processor, no fees from this script):
+ *   - The site gives each order a number (JF-XXXXX) and opens Venmo or
+ *     Cash App with the total filled in.
+ *   - form=payment: the customer taps "I sent it" (or switches to pay at
+ *     drop off). The row is updated and the shop inbox gets an email with
+ *     a "Mark paid" button.
+ *   - The owners check the money landed in their app, then tap "Mark paid"
+ *     (a signed link to doGet). The customer gets a payment receipt.
+ *   - Outside Albuquerque / Rio Rancho (ZIP not 871xx) the owners tap
+ *     "Add shipping" in the order email, type the shipping cost, and the
+ *     customer gets the final total with pay buttons.
  *
  * Browser side: send a "simple" request so no CORS preflight is needed:
  *   fetch(FORM_ENDPOINT, { method: 'POST', body: new URLSearchParams(data) })
  * Do not add custom headers or a JSON content type.
  *
  * Fields (all strings, read from e.parameter):
- *   form     order | contact | vip | events
+ *   form     order | contact | vip | events | payment
+ *   id       order number from the site, e.g. JF-7K3QX (orders, payment)
+ *   pay      venmo | cashapp | dropoff (orders, payment)
+ *   local    yes | no, ZIP inside the drop off area (orders; the ZIP in
+ *            the address is checked here too)
+ *   status   sent | dropoff (payment)
+ *   payer    name on the customer's Venmo / Cash App (payment, optional)
  *   name, email, phone, address, topic, message
  *   items    JSON string: [{name, size, qty, price}, ...]
  *   total    order total (number or "$40.00")
@@ -37,6 +56,17 @@ var SHEET_ID = '1ZENvOZjKjI1UUyJvhf3lEsiyG8csuz4T6P-PujCsVfA';
 var NOTIFY_EMAILS = ['jerkyfixx@gmail.com', 'dyadmarketects@gmail.com', 'jerkyfixx.web@gmail.com'];
 // Orders are also texted to these phones (T-Mobile email to text gateway, free).
 var SMS_TO = ['5059225683@tmomail.net', '5053135169@tmomail.net', '5053640678@tmomail.net'];
+
+/** The /exec URL of this web app (used for the Mark paid / Add shipping buttons in emails). */
+var WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyfya-gCc0M-n0NS9uyxu2yrDhKvfiqastBYMOBVLC4QVR02kXjqnRKjsl-rr6PtdGD/exec';
+
+/** Where customers pay. Venmo fills in the amount and the note; Cash App fills in the amount. */
+var PAY = { venmo: 'Anthony-Garduno-7', venmoName: 'Joseph Garduno', cashtag: 'garden777420' };
+var PAY_METHODS = { venmo: 'Venmo', cashapp: 'Cash App', dropoff: 'Cash or Apple Pay at drop off' };
+
+/** Extra columns on the Orders tab (added after Page, so older rows keep lining up). */
+var ORDER_EXTRA = ['Order #', 'Pay with', 'Payment status', 'Payer name', 'Paid at', 'Shipping', 'Final total'];
+var COL = { name: 2, email: 3, phone: 4, address: 5, message: 7, items: 8, total: 9, id: 11, pay: 12, status: 13, payer: 14, paidAt: 15, ship: 16, final: 17 };
 
 /** Shown as the "from" name on emails. Address is the script owner's Gmail. */
 var SENDER_NAME = 'Jerky Fixx';
@@ -80,7 +110,8 @@ var LOCK_WAIT_MS = 20000;
 // ===================== WEB APP ENTRY POINTS =====================
 
 /** Health check: open the /exec URL in a browser to see this. */
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.a) return handleAction_(e.parameter);
   return jsonOut_({ ok: true, service: 'jerkyfixx-forms' });
 }
 
@@ -102,6 +133,7 @@ function doPost(e) {
 
     // ---- 2. Clean and validate. These return a real error. ----
     var form = String(p.form || '').toLowerCase().trim();
+    if (form === 'payment') return jsonOut_(handlePayment_(p));
     if (!TAB_NAMES.hasOwnProperty(form)) {
       return jsonOut_({ ok: false, error: 'Unknown form type.' });
     }
@@ -118,6 +150,15 @@ function doPost(e) {
       total: parseMoney_(p.total),
       items: parseItems_(p.items)
     };
+    if (form === 'order') {
+      data.id = cleanId_(p.id) || makeId_();
+      data.pay = PAY_METHODS.hasOwnProperty(p.pay) ? String(p.pay) : '';
+      var zip = (String(data.address).match(/\b(\d{5})(?:-\d{4})?\s*$/) || [])[1];
+      data.local = zip ? /^871/.test(zip) : String(p.local) !== 'no';
+      data.status = startStatus_(data);
+      var sum = (data.items || []).reduce(function (a, it) { return a + (it.price || 0); }, 0);
+      data.totalMismatch = data.total !== null && Math.abs(sum - data.total) > 0.005;
+    }
 
     var problem = validate_(data);
     if (problem) {
@@ -143,7 +184,7 @@ function doPost(e) {
     //         logged but does not make the visitor's submission fail. ----
     try {
       sendNotification_(data);
-      if (data.form === 'order') { try { textOrder_(data.name, data.phone, data.address, itemLines_(data.items).join(', '), data.total === null ? '' : '$' + formatMoney_(data.total)); } catch (err) { console.error(err); } }
+      if (data.form === 'order') { try { textOrder_(data.name, data.phone, data.address, itemLines_(data.items).join(', '), (data.total === null ? '' : '$' + formatMoney_(data.total)) + ' ' + data.id + ' ' + (data.local ? (PAY_METHODS[data.pay] || '').toUpperCase() : 'SHIPPING QUOTE NEEDED')); } catch (err) { console.error(err); } }
     } catch (mailErr) {
       console.log('Notification email failed: ' + mailErr);
     }
@@ -155,7 +196,7 @@ function doPost(e) {
       }
     }
 
-    return jsonOut_({ ok: true });
+    return jsonOut_(data.form === 'order' ? { ok: true, id: data.id } : { ok: true });
   } catch (err) {
     console.log('doPost error: ' + err + (err && err.stack ? '\n' + err.stack : ''));
     return jsonOut_({ ok: false, error: 'Something went wrong. Please try again.' });
@@ -168,8 +209,9 @@ function doPost(e) {
 function checkSpam_(p) {
   if (p.hp !== undefined && String(p.hp).trim() !== '') return 'honeypot filled';
 
+  // The "I sent it" note can come right after a page reload, so it skips the timer (it must match a real order instead).
   var t = Number(p.t);
-  if (!isFinite(t) || t < MIN_FORM_TIME_MS) return 'too fast or missing timer (t=' + p.t + ')';
+  if (String(p.form) !== 'payment' && (!isFinite(t) || t < MIN_FORM_TIME_MS)) return 'too fast or missing timer (t=' + p.t + ')';
 
   if (String(p.consent || '').toLowerCase().trim() !== 'yes') return 'consent box not ticked';
 
@@ -296,11 +338,15 @@ function getSheet_(form) {
   var sheet = ss.getSheetByName(tabName);
   if (!sheet) sheet = ss.insertSheet(tabName);
 
+  if (form === 'order' && sheet.getLastRow() > 0 && sheet.getRange(1, COL.id).getValue() !== ORDER_EXTRA[0]) {
+    sheet.getRange(1, COL.id, 1, ORDER_EXTRA.length).setValues([ORDER_EXTRA]).setFontWeight('bold').setBackground('#fde68a');
+  }
   if (sheet.getLastRow() === 0) {
     var header = sheet.getRange(1, 1, 1, HEADERS.length);
     header.setValues([HEADERS])
           .setFontWeight('bold')
           .setBackground('#fde68a');
+    if (form === 'order') sheet.getRange(1, COL.id, 1, ORDER_EXTRA.length).setValues([ORDER_EXTRA]).setFontWeight('bold').setBackground('#fde68a');
     sheet.setFrozenRows(1);
     sheet.getRange(1, 1, 1, HEADERS.length).setWrap(false);
     sheet.setColumnWidth(1, 150); // Timestamp
@@ -330,10 +376,11 @@ function appendRow_(d) {
     d.total === null ? '' : '$' + formatMoney_(d.total),
     d.page
   ];
+  if (d.form === 'order') row = row.concat([d.id, PAY_METHODS[d.pay] || 'Not chosen', d.status, '', '', '', '']);
   var target = sheet.getLastRow() + 1;
   // Make sure rows added past the formatted range are still plain text.
-  sheet.getRange(target, 2, 1, HEADERS.length - 1).setNumberFormat('@');
-  sheet.getRange(target, 1, 1, HEADERS.length).setValues([row]);
+  sheet.getRange(target, 2, 1, row.length - 1).setNumberFormat('@');
+  sheet.getRange(target, 1, 1, row.length).setValues([row]);
 }
 
 // ===================== EMAIL =====================
@@ -343,7 +390,8 @@ function notificationSubject_(d) {
   var who = d.name || d.email;
   switch (d.form) {
     case 'order':
-      return 'New order: ' + who + (d.total !== null ? ' ($' + formatMoney_(d.total) + ')' : '');
+      return 'New order ' + d.id + ': ' + who + ' (' + (d.total !== null ? '$' + formatMoney_(d.total) + ', ' : '') +
+        (d.local ? (PAY_METHODS[d.pay] || 'pay method not chosen') : 'shipping quote needed') + ')';
     case 'contact':
       return 'New question: ' + who;
     case 'vip':
@@ -362,6 +410,9 @@ function sendNotification_(d) {
   // Table rows: [label, html, plain]. Blank values are skipped.
   var rows = [
     ['Form', esc_(TAB_NAMES[d.form]), TAB_NAMES[d.form]],
+    ['Order #', d.id ? '<b>' + esc_(d.id) + '</b>' : '', d.id || ''],
+    ['Pay with', d.form === 'order' ? esc_(PAY_METHODS[d.pay] || 'Not chosen') : '', d.form === 'order' ? (PAY_METHODS[d.pay] || 'Not chosen') : ''],
+    ['Payment', d.form === 'order' ? esc_(d.status) : '', d.form === 'order' ? d.status : ''],
     ['Name', esc_(d.name), d.name],
     ['Email', '<a href="mailto:' + esc_(d.email) + '">' + esc_(d.email) + '</a>', d.email],
     ['Phone', esc_(d.phone), d.phone],
@@ -369,7 +420,7 @@ function sendNotification_(d) {
     ['Topic', esc_(d.topic), d.topic],
     ['Message', esc_(d.message).replace(/\n/g, '<br>'), d.message],
     ['Items', lines.map(esc_).join('<br>'), lines.join('\n')],
-    ['Total', d.total === null ? '' : '$' + esc_(formatMoney_(d.total)), d.total === null ? '' : '$' + formatMoney_(d.total)],
+    ['Total', d.total === null ? '' : '$' + esc_(formatMoney_(d.total)) + (d.totalMismatch ? ' <b style="color:#b91c1c;">(does not match the item prices, check before charging)</b>' : ''), d.total === null ? '' : '$' + formatMoney_(d.total) + (d.totalMismatch ? ' (does not match the item prices, check before charging)' : '')],
     ['Page', esc_(d.page), d.page],
     ['Received', esc_(Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'EEE MMM d, yyyy h:mm a z')), '']
   ].filter(function (r) { return r[1] !== ''; });
@@ -384,13 +435,14 @@ function sendNotification_(d) {
   var htmlBody =
     '<div style="font-family:Arial,Helvetica,sans-serif;color:#1f2937;max-width:600px;">' +
     '<h2 style="margin:0 0 12px;color:#b45309;">' + esc_(subject) + '</h2>' +
+    (d.form === 'order' ? orderActionsHtml_(d) : '') +
     '<table style="border-collapse:collapse;width:100%;font-size:14px;">' + htmlRows + '</table>' +
     '<p style="font-size:12px;color:#6b7280;margin-top:16px;">Hit reply to write back to the customer. Every submission is also saved in the "Jerky Fixx Website Leads" sheet.</p>' +
     '</div>';
 
   var plainBody = subject + '\n\n' + rows.map(function (r) {
     return r[2] ? r[0] + ': ' + r[2] : '';
-  }).filter(Boolean).join('\n');
+  }).filter(Boolean).join('\n') + (d.form === 'order' ? orderActionsText_(d) : '');
 
   MailApp.sendEmail({
     to: NOTIFY_EMAILS.join(','),
@@ -402,42 +454,306 @@ function sendNotification_(d) {
   });
 }
 
-/** Friendly order confirmation to the customer. */
+/** Order confirmation to the customer, with one tap pay buttons when there's something to pay now. */
 function sendCustomerConfirmation_(d) {
   var firstName = (d.name.split(' ')[0]) || 'friend';
   var lines = itemLines_(d.items);
   var totalText = d.total === null ? '' : '$' + formatMoney_(d.total);
+  var payNow = d.local && d.pay !== 'dropoff' && d.total !== null;
 
-  var intro = 'Thanks, your order request is in. The Jerky Fixx crew will text or email you to confirm your order and payment (Cash App, Venmo, Apple Pay or cash). Once your package is dropped off, your dealer will send you a photo so you know it arrived.';
+  var intro;
+  if (!d.local) intro = 'Thanks, your order is in! You\'re outside our Albuquerque and Rio Rancho drop off area, so shipping costs may apply. We\'ll text and email your shipping cost and final total with a one tap pay link. Nothing to pay yet.';
+  else if (d.pay === 'dropoff') intro = 'Thanks, your order is in! Have cash or Apple Pay ready when your dealer drops it off. They\'ll text you first to set up a time, and send a photo once it\'s delivered.';
+  else intro = 'Thanks, your order is in! If you haven\'t paid yet, tap a button below. Venmo fills in the amount and your order number for you. On Cash App, the amount fills in, just add ' + d.id + ' in the "For" line. We\'ll email you a receipt as soon as your payment lands, then your dealer texts you to set up drop off.';
 
   var htmlBody =
     '<div style="font-family:Arial,Helvetica,sans-serif;color:#1f2937;max-width:560px;">' +
-    '<h2 style="margin:0 0 8px;color:#b45309;">Hey ' + esc_(firstName) + ', get your fixx!</h2>' +
+    '<h2 style="margin:0 0 4px;color:#b45309;">Hey ' + esc_(firstName) + ', get your fixx!</h2>' +
+    '<div style="font-size:13px;color:#6b7280;margin-bottom:12px;">Order <b style="color:#1f2937;">' + esc_(d.id) + '</b></div>' +
     '<p style="font-size:15px;line-height:1.5;">' + esc_(intro) + '</p>' +
-    '<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:12px 16px;margin:16px 0;">' +
-    '<div style="font-weight:bold;margin-bottom:6px;">Your order request</div>' +
-    lines.map(function (l) { return '<div>' + esc_(l) + '</div>'; }).join('') +
-    (totalText ? '<div style="margin-top:8px;font-weight:bold;">Total: ' + esc_(totalText) + '</div>' : '') +
-    (d.address ? '<div style="margin-top:8px;"><b>Deliver to:</b><br>' + esc_(d.address).replace(/\n/g, '<br>') + '</div>' : '') +
-    '</div>' +
+    (payNow ? payButtonsHtml_(d.total, d.id) : '') +
+    orderBoxHtml_('Your order', lines, null, totalText, d.address) +
     '<p style="font-size:15px;">Got a change or a question? Just reply to this email.</p>' +
     '<p style="font-size:15px;">Stay snacky,<br>The Jerky Fixx crew</p>' +
     '</div>';
 
-  var plainBody = 'Hey ' + firstName + ', get your fixx!\n\n' + intro + '\n\n' +
-    'Your order request:\n' + lines.join('\n') +
+  var plainBody = 'Hey ' + firstName + ', get your fixx!\nOrder ' + d.id + '\n\n' + intro + '\n\n' +
+    (payNow ? payLinksText_(d.total, d.id) + '\n\n' : '') +
+    'Your order:\n' + lines.join('\n') +
     (totalText ? '\nTotal: ' + totalText : '') +
     (d.address ? '\nDeliver to: ' + d.address : '') +
     '\n\nGot a change or a question? Just reply to this email.\n\nStay snacky,\nThe Jerky Fixx crew';
 
   MailApp.sendEmail({
     to: d.email,
-    subject: 'Your Jerky Fixx order request is in',
+    subject: 'Your Jerky Fixx order ' + d.id + ' is in',
     body: plainBody,
     htmlBody: htmlBody,
     replyTo: CUSTOMER_REPLY_TO,
     name: SENDER_NAME
   });
+}
+
+// ===================== PAY ONLINE =====================
+
+/** "JF-7K3QX" style order numbers. */
+function cleanId_(v) {
+  var s = String(v || '').toUpperCase().trim();
+  return /^JF-[A-Z0-9]{4,8}$/.test(s) ? s : '';
+}
+function makeId_() {
+  var A = 'ACDEFGHJKMNPQRTUVWXY34679', s = '';
+  for (var i = 0; i < 5; i++) s += A.charAt(Math.floor(Math.random() * A.length));
+  return 'JF-' + s;
+}
+function startStatus_(d) {
+  if (!d.local) return 'Needs shipping quote';
+  if (d.pay === 'dropoff') return 'Pay at drop off';
+  if (!d.pay) return 'Not paid yet';
+  return 'Waiting for ' + PAY_METHODS[d.pay] + ' payment';
+}
+
+function venmoUrl_(amount, id) {
+  return 'https://venmo.com/' + PAY.venmo + '?txn=pay&amount=' + formatMoney_(amount) + '&note=' + encodeURIComponent('Jerky Fixx order ' + id);
+}
+function cashUrl_(amount) {
+  return 'https://cash.app/$' + PAY.cashtag + '/' + formatMoney_(amount);
+}
+
+/** Two big email-safe buttons. */
+function payButtonsHtml_(amount, id) {
+  var amt = '$' + formatMoney_(amount);
+  var btn = function (href, bg, fg, label) {
+    return '<a href="' + esc_(href) + '" style="display:inline-block;margin:0 8px 8px 0;padding:13px 22px;border-radius:999px;background:' + bg + ';color:' + fg + ';font-weight:bold;font-size:15px;text-decoration:none;">' + esc_(label) + '</a>';
+  };
+  return '<div style="margin:16px 0 6px;">' +
+    btn(venmoUrl_(amount, id), '#008cff', '#ffffff', 'Pay ' + amt + ' on Venmo') +
+    btn(cashUrl_(amount), '#00d632', '#0d0410', 'Pay ' + amt + ' on Cash App') +
+    '</div>' +
+    '<div style="font-size:12px;color:#6b7280;margin-bottom:12px;">Venmo shows ' + esc_(PAY.venmoName) + ' (@' + esc_(PAY.venmo) + '). Cash App is $' + esc_(PAY.cashtag) + '. On Cash App, add <b>' + esc_(id) + '</b> in the "For" line.</div>';
+}
+function payLinksText_(amount, id) {
+  return 'Pay $' + formatMoney_(amount) + ' on Venmo: ' + venmoUrl_(amount, id) + '\n' +
+    'Pay $' + formatMoney_(amount) + ' on Cash App: ' + cashUrl_(amount) + ' (add ' + id + ' in the "For" line)';
+}
+
+/** Items box shared by the confirmation, final total and receipt emails. */
+function orderBoxHtml_(title, lines, extraRows, totalText, address) {
+  return '<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:12px 16px;margin:16px 0;">' +
+    '<div style="font-weight:bold;margin-bottom:6px;">' + esc_(title) + '</div>' +
+    lines.map(function (l) { return '<div>' + esc_(l) + '</div>'; }).join('') +
+    (extraRows || []).map(function (r) { return '<div style="margin-top:6px;">' + esc_(r) + '</div>'; }).join('') +
+    (totalText ? '<div style="margin-top:8px;font-weight:bold;">Total: ' + esc_(totalText) + '</div>' : '') +
+    (address ? '<div style="margin-top:8px;"><b>Deliver to:</b><br>' + esc_(address).replace(/\n/g, '<br>') + '</div>' : '') +
+    '</div>';
+}
+
+// ---- signed links for the owners' buttons ----
+function secret_() {
+  var props = PropertiesService.getScriptProperties();
+  var k = props.getProperty('ACTION_SECRET');
+  if (!k) { k = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('ACTION_SECRET', k); }
+  return k;
+}
+function sig_(action, id) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(action + '|' + id, secret_())).replace(/=+$/, '').substring(0, 24);
+}
+function actionUrl_(action, id) {
+  return WEB_APP_URL + '?a=' + action + '&id=' + encodeURIComponent(id) + '&k=' + sig_(action, id);
+}
+function safeEqual_(a, b) {
+  a = String(a || ''); b = String(b || '');
+  if (a.length !== b.length) return false;
+  var x = 0;
+  for (var i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return x === 0;
+}
+
+/** Buttons at the top of the owners' new order email. */
+function orderActionsHtml_(d) {
+  var b = function (href, bg, label) {
+    return '<a href="' + esc_(href) + '" style="display:inline-block;margin:0 8px 8px 0;padding:12px 20px;border-radius:999px;background:' + bg + ';color:#ffffff;font-weight:bold;font-size:14px;text-decoration:none;">' + esc_(label) + '</a>';
+  };
+  var tip = !d.local ? 'Outside Albuquerque and Rio Rancho. Tap Add shipping to send the customer their final total with pay buttons.'
+    : d.pay === 'dropoff' ? 'Paying cash or Apple Pay at drop off. Tap Mark paid after you collect it to email a receipt.'
+    : 'Watch for $' + formatMoney_(d.total) + ' on ' + (PAY_METHODS[d.pay] || 'Venmo or Cash App') + ' with the note ' + d.id + '. Once it shows in the app, tap Mark paid to email the customer a receipt.';
+  return '<p style="font-size:14px;margin:0 0 10px;">' + esc_(tip) + '</p><div style="margin:0 0 14px;">' +
+    (!d.local ? b(actionUrl_('ship', d.id), '#7c3aed', 'Add shipping and send total') : '') +
+    b(actionUrl_('paid', d.id), '#15803d', 'Mark paid and send receipt') + '</div>';
+}
+function orderActionsText_(d) {
+  return '\n\n' + (!d.local ? 'Add shipping and send total: ' + actionUrl_('ship', d.id) + '\n' : '') +
+    'Mark paid and send receipt: ' + actionUrl_('paid', d.id);
+}
+
+// ---- finding and reading an order row ----
+function findOrderRow_(sheet, id) {
+  var last = sheet.getLastRow();
+  if (last < 2 || sheet.getLastColumn() < COL.id) return 0;
+  var hit = sheet.getRange(2, COL.id, last - 1, 1).createTextFinder(id).matchEntireCell(true).findNext();
+  return hit ? hit.getRow() : 0;
+}
+function readOrder_(sheet, row) {
+  var v = sheet.getRange(row, 1, 1, COL.final).getDisplayValues()[0];
+  var money = function (x) { return parseMoney_(x); };
+  var o = {
+    row: row, name: v[COL.name - 1], email: v[COL.email - 1], phone: v[COL.phone - 1], address: v[COL.address - 1],
+    items: String(v[COL.items - 1] || '').split('\n').filter(String), total: money(v[COL.total - 1]),
+    id: v[COL.id - 1], pay: v[COL.pay - 1], status: v[COL.status - 1], payer: v[COL.payer - 1],
+    paidAt: v[COL.paidAt - 1], ship: money(v[COL.ship - 1]), final: money(v[COL.final - 1])
+  };
+  o.due = o.final !== null ? o.final : o.total;
+  o.payKey = Object.keys(PAY_METHODS).filter(function (k) { return PAY_METHODS[k] === o.pay; })[0] || '';
+  return o;
+}
+
+/** form=payment from the pay sheet: "I sent it" or "I'll pay at drop off". */
+function handlePayment_(p) {
+  var id = cleanId_(p.id), email = clean_(p.email, LIMITS.email).toLowerCase();
+  var status = String(p.status || '');
+  if (!id || (status !== 'sent' && status !== 'dropoff')) return { ok: false, error: 'Unknown order.' };
+  var pay = PAY_METHODS.hasOwnProperty(p.pay) ? String(p.pay) : '';
+  var payer = clean_(p.payer, LIMITS.name);
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(LOCK_WAIT_MS); } catch (e) { return { ok: false, error: 'Busy, try again.' }; }
+  var o;
+  try {
+    var sheet = getSheet_('order'), row = findOrderRow_(sheet, id);
+    if (!row) return { ok: true };            // quietly ignore anything that isn't a real order
+    o = readOrder_(sheet, row);
+    if (String(o.email).toLowerCase() !== email) return { ok: true };
+    if (/^Paid/.test(o.status)) return { ok: true };
+    if (pay) sheet.getRange(row, COL.pay).setValue(PAY_METHODS[pay]);
+    if (status === 'sent') {
+      sheet.getRange(row, COL.status).setValue('Customer says sent on ' + (PAY_METHODS[pay] || o.pay) + ', check the app');
+      if (payer) sheet.getRange(row, COL.payer).setValue(payer);
+    } else {
+      sheet.getRange(row, COL.status).setValue('Pay at drop off (switched)');
+    }
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+
+  // One email to the shop inbox only (keeps the daily email quota for orders).
+  try {
+    var amt = '$' + formatMoney_(o.due);
+    var subject = status === 'sent'
+      ? id + ': ' + o.name + ' says they sent ' + amt + ' on ' + (PAY_METHODS[pay] || o.pay)
+      : id + ': ' + o.name + ' will pay ' + amt + ' at drop off';
+    var tip = status === 'sent'
+      ? 'Open ' + (PAY_METHODS[pay] || 'the app') + ' and look for ' + amt + (payer ? ' from ' + payer : ' from ' + o.name) + (pay === 'venmo' ? ' with the note ' + id : '') + '. If it\'s there, tap Mark paid to email the receipt.'
+      : 'They switched to cash or Apple Pay at drop off. Tap Mark paid after you collect it if you want to email a receipt.';
+    MailApp.sendEmail({
+      to: NOTIFY_EMAILS[0],
+      subject: subject,
+      body: subject + '\n\n' + tip + '\n\nMark paid and send receipt: ' + actionUrl_('paid', id),
+      htmlBody: '<div style="font-family:Arial,Helvetica,sans-serif;color:#1f2937;max-width:560px;"><h2 style="margin:0 0 10px;color:#b45309;">' + esc_(subject) + '</h2><p style="font-size:15px;">' + esc_(tip) + '</p>' +
+        '<a href="' + esc_(actionUrl_('paid', id)) + '" style="display:inline-block;padding:12px 20px;border-radius:999px;background:#15803d;color:#fff;font-weight:bold;text-decoration:none;">Mark paid and send receipt</a></div>',
+      replyTo: o.email,
+      name: SENDER_NAME
+    });
+  } catch (err) { console.log('Payment note email failed: ' + err); }
+  return { ok: true };
+}
+
+/** The owners' buttons: ?a=paid|ship&id=JF-XXXXX&k=signature (&go=1 to do it). */
+function handleAction_(q) {
+  var a = String(q.a || ''), id = cleanId_(q.id);
+  if (!id || (a !== 'paid' && a !== 'ship') || !safeEqual_(q.k, sig_(a, id))) return page_('Link not valid', '<p>This link doesn\'t look right. Open the button from the order email again.</p>');
+  var base = WEB_APP_URL + '?a=' + a + '&id=' + encodeURIComponent(id) + '&k=' + encodeURIComponent(q.k);
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(LOCK_WAIT_MS); } catch (e) { return page_('Busy', '<p>Try again in a moment.</p>'); }
+  try {
+    var sheet = getSheet_('order'), row = findOrderRow_(sheet, id);
+    if (!row) return page_('Order not found', '<p>' + esc_(id) + ' isn\'t in the Orders sheet.</p>');
+    var o = readOrder_(sheet, row);
+    var summary = '<p><b>' + esc_(id) + '</b> · ' + esc_(o.name) + '<br>' + o.items.map(esc_).join('<br>') +
+      '<br>Items: $' + esc_(formatMoney_(o.total)) + (o.ship !== null ? '<br>Shipping: $' + esc_(formatMoney_(o.ship)) : '') +
+      '<br><b>Total due: $' + esc_(formatMoney_(o.due)) + '</b><br>Pay with: ' + esc_(o.pay) + '<br>Status: ' + esc_(o.status) + (o.payer ? '<br>Sent by: ' + esc_(o.payer) : '') + '</p>';
+
+    if (a === 'paid') {
+      if (/^Paid/.test(o.status)) return page_('Already paid', summary + '<p>Marked paid ' + esc_(o.paidAt) + '. The receipt already went out.</p>');
+      if (String(q.go) !== '1') {
+        return page_('Mark ' + id + ' paid?', summary + '<p>Only tap this after you see $' + esc_(formatMoney_(o.due)) + ' in Venmo or Cash App (or you collected it at drop off). The customer gets a receipt email.</p>' +
+          '<p><a class="b g" href="' + esc_(base + '&go=1') + '">Yes, mark paid and send receipt</a></p>');
+      }
+      var when = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'MMM d, yyyy h:mm a');
+      sheet.getRange(row, COL.status).setValue('Paid');
+      sheet.getRange(row, COL.paidAt).setValue(when);
+      SpreadsheetApp.flush();
+      o.status = 'Paid'; o.paidAt = when;
+      try { sendReceipt_(o); } catch (err) { console.log('Receipt failed: ' + err); return page_('Marked paid', summary + '<p>Saved as paid, but the receipt email didn\'t send (daily email limit?). Reply to the customer by hand.</p>'); }
+      return page_('Paid ✓', '<p><b>' + esc_(id) + '</b> is marked paid and the receipt went to ' + esc_(o.email) + '.</p><p>Next: text ' + esc_(o.name) + ' at ' + esc_(o.phone) + ' to set up drop off.</p>');
+    }
+
+    // a === 'ship'
+    if (/^Paid/.test(o.status)) return page_('Already paid', summary);
+    if (String(q.go) !== '1') {
+      return page_('Shipping for ' + id, summary + '<p>Deliver to:<br>' + esc_(o.address).replace(/\n/g, '<br>') + '</p>' +
+        '<form method="get" action="' + esc_(WEB_APP_URL) + '" target="_top"><input type="hidden" name="a" value="ship"><input type="hidden" name="id" value="' + esc_(id) + '"><input type="hidden" name="k" value="' + esc_(q.k) + '"><input type="hidden" name="go" value="1">' +
+        '<label>Shipping cost ($)<br><input name="ship" type="number" min="0" max="500" step="0.01" inputmode="decimal" required></label>' +
+        '<p><button class="b" type="submit">Email the customer their final total</button></p></form>');
+    }
+    var ship = parseMoney_(q.ship);
+    if (ship === null || ship > 500) return page_('Check the amount', '<p>Type a shipping cost between 0 and 500.</p><p><a href="' + esc_(base) + '">Try again</a></p>');
+    var final = Math.round(((o.total || 0) + ship) * 100) / 100;
+    sheet.getRange(row, COL.ship).setValue('$' + formatMoney_(ship));
+    sheet.getRange(row, COL.final).setValue('$' + formatMoney_(final));
+    sheet.getRange(row, COL.status).setValue('Final total sent, waiting for payment');
+    SpreadsheetApp.flush();
+    o.ship = ship; o.final = final; o.due = final;
+    try { sendFinalTotal_(o); } catch (err2) { console.log('Final total email failed: ' + err2); return page_('Saved', '<p>Saved $' + esc_(formatMoney_(final)) + ', but the email didn\'t send. Text the customer the total by hand.</p>'); }
+    return page_('Sent ✓', '<p>' + esc_(o.name) + ' got their final total of <b>$' + esc_(formatMoney_(final)) + '</b> ($' + esc_(formatMoney_(o.total)) + ' + $' + esc_(formatMoney_(ship)) + ' shipping) with Venmo and Cash App buttons.</p>' +
+      '<p>When the money lands: <a class="b g" href="' + esc_(actionUrl_('paid', id)) + '">Mark paid and send receipt</a></p>');
+  } finally { lock.releaseLock(); }
+}
+
+/** Final total (with shipping) to a customer outside the drop off area. */
+function sendFinalTotal_(o) {
+  var firstName = (String(o.name).split(' ')[0]) || 'friend';
+  var amt = '$' + formatMoney_(o.final);
+  var intro = 'Your shipping cost is $' + formatMoney_(o.ship) + ', so your final total is ' + amt + '. Tap a button to pay. Venmo fills in the amount and your order number. On Cash App, add ' + o.id + ' in the "For" line. We\'ll email a receipt as soon as it lands.';
+  MailApp.sendEmail({
+    to: o.email,
+    subject: 'Your Jerky Fixx total for order ' + o.id + ': ' + amt,
+    body: 'Hey ' + firstName + ',\n\n' + intro + '\n\n' + payLinksText_(o.final, o.id) + '\n\n' + o.items.join('\n') + '\nShipping: $' + formatMoney_(o.ship) + '\nTotal: ' + amt + '\n\nStay snacky,\nThe Jerky Fixx crew',
+    htmlBody: '<div style="font-family:Arial,Helvetica,sans-serif;color:#1f2937;max-width:560px;"><h2 style="margin:0 0 4px;color:#b45309;">Hey ' + esc_(firstName) + ', here\'s your total</h2>' +
+      '<div style="font-size:13px;color:#6b7280;margin-bottom:12px;">Order <b style="color:#1f2937;">' + esc_(o.id) + '</b></div><p style="font-size:15px;line-height:1.5;">' + esc_(intro) + '</p>' +
+      payButtonsHtml_(o.final, o.id) + orderBoxHtml_('Your order', o.items, ['Shipping: $' + formatMoney_(o.ship)], amt, o.address) +
+      '<p style="font-size:15px;">Questions? Just reply to this email.</p><p style="font-size:15px;">Stay snacky,<br>The Jerky Fixx crew</p></div>',
+    replyTo: CUSTOMER_REPLY_TO,
+    name: SENDER_NAME
+  });
+}
+
+/** "Payment received" receipt to the customer. */
+function sendReceipt_(o) {
+  var firstName = (String(o.name).split(' ')[0]) || 'friend';
+  var amt = '$' + formatMoney_(o.due);
+  var how = o.pay && o.pay !== 'Not chosen' ? o.pay : 'your payment';
+  var next = o.ship !== null ? 'We\'ll text you when your order ships.' : 'Your dealer will text you to set up drop off and sends a photo once it\'s delivered.';
+  var extra = o.ship !== null ? ['Shipping: $' + formatMoney_(o.ship)] : [];
+  MailApp.sendEmail({
+    to: o.email,
+    subject: 'Payment received: Jerky Fixx order ' + o.id,
+    body: 'Hey ' + firstName + ', we got your ' + amt + ' (' + how + '). Thank you!\n\nOrder ' + o.id + '\n' + o.items.join('\n') + (extra.length ? '\n' + extra.join('\n') : '') + '\nTotal paid: ' + amt + '\nPaid: ' + o.paidAt + '\n\n' + next + '\n\nStay snacky,\nThe Jerky Fixx crew',
+    htmlBody: '<div style="font-family:Arial,Helvetica,sans-serif;color:#1f2937;max-width:560px;"><h2 style="margin:0 0 4px;color:#15803d;">Payment received, thank you!</h2>' +
+      '<div style="font-size:13px;color:#6b7280;margin-bottom:12px;">Order <b style="color:#1f2937;">' + esc_(o.id) + '</b> · Paid ' + esc_(o.paidAt) + ' · ' + esc_(how) + '</div>' +
+      '<p style="font-size:15px;line-height:1.5;">Hey ' + esc_(firstName) + ', we got your ' + esc_(amt) + '. ' + esc_(next) + '</p>' +
+      orderBoxHtml_('Receipt', o.items, extra, amt + ' paid', o.address) +
+      '<p style="font-size:15px;">Questions? Just reply to this email.</p><p style="font-size:15px;">Stay snacky,<br>The Jerky Fixx crew</p></div>',
+    replyTo: CUSTOMER_REPLY_TO,
+    name: SENDER_NAME
+  });
+}
+
+/** Small mobile friendly page for the owners' buttons. */
+function page_(title, body) {
+  var html = '<!doctype html><html><head><base target="_top"><meta name="viewport" content="width=device-width, initial-scale=1"><style>' +
+    'body{font:16px/1.5 Arial,Helvetica,sans-serif;color:#1f2937;margin:0;padding:24px;max-width:520px}h1{font-size:22px;color:#b45309;margin:0 0 12px}' +
+    '.b{display:inline-block;padding:14px 22px;border-radius:999px;background:#7c3aed;color:#fff;font-weight:bold;text-decoration:none;border:0;font-size:16px;cursor:pointer}.g{background:#15803d}' +
+    'input[type=number]{font-size:18px;padding:10px;border:1px solid #d1d5db;border-radius:10px;width:160px;margin-top:6px}</style></head><body>' +
+    '<h1>' + esc_(title) + '</h1>' + body + '</body></html>';
+  return HtmlService.createHtmlOutput(html).setTitle('Jerky Fixx: ' + title).addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
 // ===================== OUTPUT =====================
@@ -467,6 +783,9 @@ function testOrder() {
       message: 'Test order, please ignore.',
       items: JSON.stringify([{ name: 'Hot Cheetos', size: 'Large', qty: 2, price: 40 }]),
       total: '40',
+      id: 'JF-TEST1',
+      pay: 'venmo',
+      address: '1 Test St\nAlbuquerque, NM 87110',
       page: 'https://jerkyfixx.com/',
       hp: '',
       t: '5000',

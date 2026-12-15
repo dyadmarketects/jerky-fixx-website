@@ -72,7 +72,7 @@ And if you're feeding a group with mixed heat tolerance, my [game day flavor gui
 
 One of my favorite ways to try the spicy side of the menu is to make a little heat flight. Grab a few small bags at different levels, maybe a 3, a 4 and a 5, and taste them in order with friends. It turns snack time into a game, and you find out pretty quickly who the real fiends are in your group.
 
-You can see every flavor and its heat number on the [menu](/#menu). A small bag is $7 and a large bag is $20. Add what you want to your [cart](/cart.html) and send the order. The crew texts you to confirm, our dealer drops it at your door, and you get a photo once it's delivered. We take Cash App, Venmo, Apple Pay or cash.
+You can see every flavor and its heat number on the [menu](/#menu). A small bag is $7 and a large bag is $20. Add what you want to your [cart](/cart.html) and send the order. The crew texts you to confirm, our dealer drops it at your door, and you get a photo once it's delivered. Pay by Venmo or Cash App, or cash at drop off.
 
 ## Try the heat in person
 

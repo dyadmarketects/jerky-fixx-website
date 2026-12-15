@@ -42,7 +42,7 @@ Not everyone has time to catch us at a booth, and that's okay. You can order fro
 
 1. Pick your flavors from the [menu](/jerky/) and add them to your [cart](/cart.html), or tell us what you want through the [contact form](/contact/).
 2. Add your delivery address and any drop-off notes, like where to leave it and when.
-3. Our crew texts you to confirm and take payment. We accept Cash App, Venmo, Apple Pay and cash.
+3. You pay right away with Venmo or Cash App (the amount fills in for you), or pay cash or Apple Pay at drop off, and our crew texts you to set up drop off.
 4. The dealer drops your order at your door and sends you a photo once it's delivered.
 
 That photo is one of my favorite parts. You never have to wonder whether your jerky showed up. It's right there on your doorstep, and you can go get it when you're ready.

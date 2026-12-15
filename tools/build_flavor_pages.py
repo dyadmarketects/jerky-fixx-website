@@ -63,7 +63,7 @@ def page(name, c):
         <button class="pill pill-lime" type="button" data-size="Small">Add small bag, {money(PRICES["Small"])}</button>
         <button class="pill pill-light" type="button" data-size="Large">Add large bag, {money(PRICES["Large"])}</button>
       </div>
-      <p class="pg-p pg-small">No payment online. We text you to confirm and take Cash App, Venmo, Apple Pay or cash, then drop it at your door.</p>
+      <p class="pg-p pg-small">Pay online with Venmo or Cash App when you order, or cash or Apple Pay at drop off. We drop it at your door in Albuquerque and Rio Rancho.</p>
     </div>
     <figure class="pg-fig"><img src="{c["photo"]}" alt="A bag of Jerky Fixx {esc(name)} jerky with the roadrunner sticker" width="600" height="800">{note}</figure>
   </section>

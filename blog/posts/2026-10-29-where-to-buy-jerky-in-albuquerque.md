@@ -25,7 +25,7 @@ This is the easy one. Pick your flavors on the [full menu](/jerky/), add them to
 Here is what happens next:
 
 - **We text to confirm.** A real person from the crew reaches out to double check your order and details.
-- **You pay how you like.** We take Cash App, Venmo, Apple Pay or cash.
+- **You pay how you like.** Pay online with Venmo or Cash App right after you order, or cash or Apple Pay at drop off.
 - **The dealer comes to you.** Our dealer drops the order at your door and sends you a photo once it's delivered, so you know it's sitting on your step and not in a mystery spot.
 
 Prices are simple too. A small bag is $7 and a large bag is $20. If you're not sure whether we reach your neighborhood, just text us at 505-922-5683 or 505-364-0678 and ask. You can also email jerkyfixx@gmail.com.

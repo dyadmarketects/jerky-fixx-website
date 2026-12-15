@@ -47,9 +47,9 @@ if(rail)rail.innerHTML=TOP.map((t,i)=>`<button type="button" data-i="${i}" aria-
   list.addEventListener("click",e=>{const q=e.target.closest("[data-q]");if(q){const i=+q.dataset.q;Cart.set(i,Cart.items[i].qty+(+q.dataset.d));}});
   $id("cAdd").addEventListener("click",()=>{const q=Math.max(1,Math.min(50,+$id("c-qty").value||1));Cart.add(sel.value,$id("c-size").value,q,true);$id("c-qty").value=1;});
   const setKind=()=>{const k=f.querySelector('input[name="kind"]:checked').value;f.dataset.kind=k;const o=k==="order";
-    $id("orderFields").hidden=!o;$id("addrFields").hidden=!o;$id("cNote").hidden=!o;
+    $id("orderFields").hidden=!o;$id("addrFields").hidden=!o;$id("cNote").hidden=!o;const pf=$id("payFields");if(pf)pf.hidden=!o;
     $id("cMsgLbl").textContent=o?"Drop-off notes (where to leave it, timing)":"Your question";
-    $id("cSend").firstChild.textContent=o?"Send order ":"Send it ";};
+    $id("cSend").firstChild.textContent=o?"Send order ":"Send it ";if(window.payLabel)payLabel(f);};
   f.querySelectorAll('input[name="kind"]').forEach(r=>r.addEventListener("change",setKind));setKind();
   /* /contact/?kind=question opens straight to the question form */
   if(/[?&]kind=question\b/.test(location.search)){const r=f.querySelector('input[value="question"]');if(r){r.checked=true;setKind();}}

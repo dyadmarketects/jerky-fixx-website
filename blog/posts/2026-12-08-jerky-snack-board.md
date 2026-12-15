@@ -67,7 +67,7 @@ If you're feeding a bigger group in front of the TV, my [game day jerky guide](/
 
 ## Getting your jerky before the party
 
-Ordering works the same as always. Pick your flavors on the [jerky menu](/jerky/) and add them to your [cart](/cart.html), or send us a message on the [contact page](/contact/). Someone from my family texts you to confirm, you pay with Cash App, Venmo, Apple Pay or cash, and your dealer drops it at your door in Albuquerque or Rio Rancho and sends you a photo once it's delivered. You can also text or call 505-922-5683 or 505-364-0678.
+Ordering works the same as always. Pick your flavors on the [jerky menu](/jerky/) and add them to your [cart](/cart.html), or send us a message on the [contact page](/contact/). You pay online with Venmo or Cash App (or cash or Apple Pay at drop off), someone from my family texts you to set up drop off, and your dealer drops it at your door in Albuquerque or Rio Rancho and sends you a photo once it's delivered. You can also text or call 505-922-5683 or 505-364-0678.
 
 My advice is to order a little ahead of your party so you're not stressing the day of.
 

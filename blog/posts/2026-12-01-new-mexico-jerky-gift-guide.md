@@ -66,7 +66,7 @@ This part is easy, and it's the same for gifts as it is for your own snack stash
 
 1. **Pick your flavors.** Browse all 25 on the [full jerky menu](/jerky/) and add them to your [cart](/cart.html), or use the [contact page](/contact/).
 2. **We text to confirm.** A real person from my family checks your order with you.
-3. **Pay your way.** We take Cash App, Venmo, Apple Pay or cash. No payment happens on the website.
+3. **Pay your way.** Pay online with Venmo or Cash App right after you order (the amount fills in for you), or cash or Apple Pay at drop off.
 4. **We drop it at the door.** Your dealer delivers in Albuquerque or Rio Rancho and sends you a photo once it's dropped off. That photo is kind of perfect for gifts, because you know it got there.
 
 You can also text or call 505-922-5683 or 505-364-0678, or email jerkyfixx@gmail.com if you've got a big list and want help picking. Stay tuned for upcoming events too. Follow us on [Instagram](https://instagram.com/jerky_fixx) and check the [dealer locator](/dealer-locator/) to find out when we'll be popping up next.

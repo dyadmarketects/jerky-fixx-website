@@ -110,15 +110,110 @@ function bindForm(id,build,done){
     if(fd.consent!=="yes")return fail("Tick “I'm not a robot” first.");
     const btn=f.querySelector('[type="submit"]');btn.disabled=true;msg.textContent="Sending…";
     const r=await sendForm(data);btn.disabled=false;
-    if(r.ok){clearInvalid();msg.textContent=r.fallback?"Your email app opened with everything filled in. Hit send and you're set.":(data.form==="order"?"Order sent! Check your email. The dealer will text you to confirm.":"Got it! Check your email, the dealer will reach out soon.");f.reset();done&&done(r);}
+    if(r.ok){clearInvalid();msg.textContent=r.fallback?"Your email app opened with everything filled in. Hit send and you're set.":(data.form==="order"?`Order ${data.id} is in. Your order details are in your email.`:"Got it! Check your email, the dealer will reach out soon.");f.reset();
+      if(data.form==="order"&&!r.fallback)PayFlow.start(data);done&&done(r);payLabel(f);}
     else fail("That didn't go through. Text 505-922-5683 or email jerkyfixx@gmail.com and we'll sort it out.");
   });
 }
 function orderPayload(fd){
   if(!Cart.items.length)return {error:"Add at least one flavor to your order first."};
   if(String(fd.phone||"").replace(/\D/g,"").length<7)return {error:"Add a phone number so the dealer can text you to confirm."};
-  return {form:"order",name:fd.name,email:fd.email,phone:fd.phone||"",address:addrOf(fd),message:fd.message||"",items:JSON.stringify(Cart.lines()),total:String(Cart.total()),consent:fd.consent,hp:""};
+  const pay=PAY.methods[fd.pay]?fd.pay:"venmo";
+  return {form:"order",id:newOrderId(),pay,local:isLocalZip(fd.zip)?"yes":"no",name:fd.name,email:fd.email,phone:fd.phone||"",address:addrOf(fd),message:fd.message||"",items:JSON.stringify(Cart.lines()),total:String(Cart.total()),consent:fd.consent,hp:""};
 }
+
+/* ======== pay online: Venmo + Cash App links with the amount filled in ========
+   No payment processor and no fees from us: the links open the owners' Venmo / Cash App with the order total
+   (and on Venmo, the order number) already filled in. The customer taps "I sent it", the owners see the money
+   land in their app and tap "Mark paid" in the order email, and the backend emails the customer a receipt. */
+const PAY={venmo:"Anthony-Garduno-7",venmoName:"Joseph Garduno",cashtag:"garden777420",
+  methods:{venmo:"Venmo",cashapp:"Cash App",dropoff:"Cash or Apple Pay at drop off"}};
+/* door drop off area: Albuquerque and Rio Rancho ZIPs all start with 871 (Rio Rancho is 87124, 87144, 87174) */
+const isLocalZip=z=>/^871\d\d/.test(String(z||"").trim());
+const money=n=>{n=Math.round((+n||0)*100)/100;return n%1?n.toFixed(2):String(n);};
+const payNote=id=>"Jerky Fixx order "+id;
+const venmoURL=(amt,id)=>`https://venmo.com/${PAY.venmo}?txn=pay&amount=${money(amt)}&note=${encodeURIComponent(payNote(id))}`;
+const cashURL=amt=>`https://cash.app/$${PAY.cashtag}/${money(amt)}`;
+function newOrderId(){const A="ACDEFGHJKMNPQRTUVWXY34679",r=new Uint8Array(5);
+  try{crypto.getRandomValues(r);}catch(_){for(let i=0;i<5;i++)r[i]=Math.random()*256;}
+  return "JF-"+Array.from(r,b=>A[b%A.length]).join("");}
+const SHIP_DEFAULT="We drop off at your door in Albuquerque and Rio Rancho. Shipping costs may apply outside ABQ/Rio Rancho.";
+const SHIP_OUT="That ZIP is outside our Albuquerque and Rio Rancho drop off area, so shipping costs may apply. We'll text and email your shipping cost and final total before you pay.";
+/* keep the submit button and the shipping note in step with the pay choice, ZIP and cart total */
+function payLabel(f){if(!f||!f.querySelector("[data-paypick]"))return;
+  const btn=f.querySelector('[type="submit"]'),pay=(f.querySelector('input[name="pay"]:checked')||{}).value||"venmo";
+  const zip=String((f.querySelector('[name="zip"]')||{}).value||"").trim(),out=/^\d{5}/.test(zip)&&!isLocalZip(zip);
+  const note=f.querySelector("[data-ship-note]");if(note){note.textContent=out?SHIP_OUT:SHIP_DEFAULT;note.classList.toggle("warn",out);}
+  if(f.dataset.kind==="question")return;
+  const n=Cart.total(),now=pay!=="dropoff"&&!out&&n>0;
+  if(btn&&btn.firstChild&&btn.firstChild.nodeType===3)btn.firstChild.textContent=now?`Place order & pay $${money(n)} `:(f.id==="contactForm"?"Send order ":"Place order ");}
+function bindPayPick(){document.querySelectorAll("form [data-paypick]").forEach(p=>{const f=p.closest("form");
+  ["change","input"].forEach(ev=>f.addEventListener(ev,e=>{if(e.target.name==="pay"||e.target.name==="zip"||e.target.name==="kind")payLabel(f);}));
+  Cart.on(()=>payLabel(f));payLabel(f);});}
+
+const PayFlow={key:"jf_order",el:null,last:null,
+  get(){const o=store.get(this.key,null);return o&&o.id&&Date.now()-o.ts<3*864e5?o:null;},
+  put(o){store.set(this.key,o);this.chip();},
+  start(d){let items=[];try{items=JSON.parse(d.items);}catch(_){}
+    const o={id:d.id,total:+d.total,pay:d.pay,local:d.local==="yes",email:d.email,name:d.name,items,ts:Date.now(),status:"new"};
+    this.put(o);this.open();},
+  /* tell the backend what happened (sent the money / switched to drop off). Best effort: a failure never blocks the customer. */
+  async report(o,status,payer){const r=await sendForm({form:"payment",id:o.id,email:o.email,name:o.name,pay:o.pay,status,payer:payer||"",total:String(o.total),consent:"yes",hp:""});return r&&r.ok;},
+  html(o){const amt="$"+money(o.total),id=esc(o.id);
+    const head=`<p class="ps-kick"><span class="ps-tick" aria-hidden="true"></span>Order <b>${id}</b> is in</p>`;
+    if(!o.local)return head+`<h2 id="psT">Shipping costs may apply</h2><p>You're outside our Albuquerque and Rio Rancho drop off area. We'll text and email your shipping cost and final total with a one tap pay link. Nothing to pay yet.</p><p class="ps-fine">Your order details are in your email (${esc(o.email)}).</p><button class="pill pill-lime wide" type="button" data-ps="close">Sounds good</button>`;
+    if(o.status==="sent")return head+`<h2 id="psT">Thanks, we'll take it from here</h2><p>We'll confirm your ${esc(PAY.methods[o.pay]||"")} payment of ${amt} as soon as it lands and email you a receipt. Your dealer will text you to set up drop off and sends a photo once it's delivered.</p>${o.err?`<p class="ps-fine">Our note didn't go through, but no worries. If you don't get a receipt soon, text ${id} to <a href="sms:+15059225683">505-922-5683</a>.</p>`:""}<button class="pill pill-lime wide" type="button" data-ps="close">Done</button>`;
+    if(o.pay==="dropoff")return head+`<h2 id="psT">Pay ${amt} at drop off</h2><p>Have cash or Apple Pay ready when your dealer drops off your order. They'll text you first to set up a time.</p><p class="ps-or">Rather pay now?</p><div class="ps-alt"><button class="pill pill-light" type="button" data-ps="pay" data-m="venmo">Venmo</button><button class="pill pill-light" type="button" data-ps="pay" data-m="cashapp">Cash App</button></div><button class="pill pill-lime wide" type="button" data-ps="close">Done</button>`;
+    const v=o.pay==="venmo",url=v?venmoURL(o.total,o.id):cashURL(o.total),desk=matchMedia("(hover:hover) and (pointer:fine)").matches&&innerWidth>820;
+    return head+`<h2 id="psT">Pay <span>${amt}</span> to lock it in</h2>
+<div class="ps-seg" role="group" aria-label="Pay with"><button type="button" data-ps="pay" data-m="venmo" aria-pressed="${v}">Venmo</button><button type="button" data-ps="pay" data-m="cashapp" aria-pressed="${!v}">Cash App</button></div>
+<ol class="ps-steps"><li><a class="ps-go ${v?"venmo":"cash"}" href="${url}" target="_blank" rel="noopener" data-ps="go">Pay ${amt} on ${v?"Venmo":"Cash App"} <span aria-hidden="true">↗</span></a>
+${v?`<p class="ps-fine">Opens Venmo with ${amt} and your order number already filled in. It shows <b>${esc(PAY.venmoName)}</b> (@${esc(PAY.venmo)}), that's us.</p>`
+ :`<p class="ps-fine">Opens Cash App to <b>$${esc(PAY.cashtag)}</b> with ${amt} filled in. Add your order number in the "For" line so we can match it:</p><p class="ps-copy"><b>${id}</b><button type="button" class="pill pill-light" data-ps="copy">Copy</button></p>`}
+${desk?`<div class="ps-qr"><div class="ps-qr-img" data-qr="${esc(url)}" role="img" aria-label="QR code for the ${v?"Venmo":"Cash App"} payment"></div><p class="ps-fine">On a computer? Scan this with your phone's camera to pay in the app.</p></div>`:""}</li>
+<li><form class="ps-sent" data-ps="sentform"><label for="psPayer">Sent it? Tell us the name on your ${v?"Venmo":"Cash App"} so we can match it fast <small>(optional)</small></label><input id="psPayer" name="payer" autocomplete="name" maxlength="80" placeholder="${esc(o.name||"")}"><button class="pill pill-lime wide" type="submit">I sent ${amt}</button></form></li></ol>
+<button class="ps-link" type="button" data-ps="dropoff">I'd rather pay cash or Apple Pay at drop off</button>
+<p class="ps-fine">Your order details are in your email (${esc(o.email)}). Questions? Text <a href="sms:+15059225683">505-922-5683</a>.</p>`;},
+  open(){const o=this.get();if(!o)return;this.last=document.activeElement;
+    if(!this.el){const d=document.createElement("div");d.className="paysheet";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-labelledby","psT");
+      d.innerHTML='<div class="ps-card"><button class="ps-x" type="button" data-ps="close" aria-label="Close">×</button><div class="ps-body"></div></div>';document.body.appendChild(d);this.el=d;
+      d.addEventListener("click",e=>this.click(e));d.addEventListener("submit",e=>this.sent(e));
+      d.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();this.close();return;}
+        if(e.key!=="Tab")return;const f=[...d.querySelectorAll("a[href],button,input")].filter(x=>x.offsetParent!==null);if(!f.length)return;
+        const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus();}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus();}});}
+    this.draw(o);this.el.hidden=false;document.documentElement.classList.add("ps-open");
+    const c=document.querySelector(".ps-chip");if(c)c.hidden=true;
+    requestAnimationFrame(()=>{this.el.classList.add("on");const t=this.el.querySelector(".ps-go,.ps-body .pill-lime");(t||this.el.querySelector(".ps-x")).focus({preventScroll:true});});},
+  draw(o){const b=this.el.querySelector(".ps-body");b.innerHTML=this.html(o);
+    const q=b.querySelector("[data-qr]");if(q)loadQR().then(()=>{try{const g=qrcode(0,"M");g.addData(q.dataset.qr);g.make();q.innerHTML=g.createSvgTag({cellSize:4,margin:2,scalable:true});}catch(_){q.closest(".ps-qr").remove();}}).catch(()=>q.closest(".ps-qr").remove());},
+  close(){if(!this.el||this.el.hidden)return;this.el.classList.remove("on");this.el.hidden=true;document.documentElement.classList.remove("ps-open");this.chip();
+    try{(this.last&&this.last.isConnected?this.last:document.body).focus({preventScroll:true});}catch(_){}},
+  copy(o,btn){const done=()=>{if(btn){btn.textContent="Copied";setTimeout(()=>{if(btn.isConnected)btn.textContent="Copy";},1600);}};
+    try{navigator.clipboard.writeText(o.id).then(done,()=>{});}catch(_){}},
+  click(e){const t=e.target.closest("[data-ps]");if(!t)return;const o=this.get();if(!o)return this.close();const a=t.dataset.ps;
+    if(a==="close")return this.close();
+    if(a==="copy")return this.copy(o,t);
+    if(a==="go"){if(o.pay==="cashapp")this.copy(o,this.el.querySelector('[data-ps="copy"]'));this.el.classList.add("went");return;}
+    if(a==="pay"){o.pay=t.dataset.m;if(o.status==="dropoff")o.status="new";this.put(o);this.draw(o);const g=this.el.querySelector(".ps-go");if(g)g.focus();return;}
+    if(a==="dropoff"){o.pay="dropoff";o.status="dropoff";this.put(o);this.draw(o);this.report(o,"dropoff");const d=this.el.querySelector(".ps-body .pill-lime");if(d)d.focus();}},
+  async sent(e){e.preventDefault();const o=this.get();if(!o)return;const f=e.target,btn=f.querySelector("button");btn.disabled=true;btn.textContent="Sending…";
+    const payer=String(f.payer.value||"").trim().slice(0,80);const ok=await this.report(o,"sent",payer);
+    o.status="sent";o.err=!ok;this.put(o);this.draw(o);const d=this.el.querySelector(".ps-body .pill-lime");if(d)d.focus();},
+  /* small "finish paying" button for anyone who closed the sheet before paying */
+  chip(){let c=document.querySelector(".ps-chip");const o=this.get();
+    const show=o&&o.local&&o.status==="new"&&o.pay!=="dropoff"&&!o.chipOff&&!(this.el&&!this.el.hidden);
+    if(!show){if(c)c.hidden=true;return;}
+    if(!c){c=document.createElement("div");c.className="ps-chip";c.innerHTML='<button type="button" class="ps-chip-go"></button><button type="button" class="ps-chip-x" aria-label="Hide this reminder">×</button>';document.body.appendChild(c);
+      c.querySelector(".ps-chip-go").addEventListener("click",()=>this.open());
+      c.querySelector(".ps-chip-x").addEventListener("click",()=>{const o=this.get();if(o){o.chipOff=true;store.set(this.key,o);}c.hidden=true;});}
+    c.querySelector(".ps-chip-go").textContent=`Finish paying · ${o.id} · $${money(o.total)}`;c.hidden=false;},
+  init(){const o=this.get();if(!o)return;
+    /* back from the payment app and the page reloaded: reopen the sheet on the order pages, otherwise show the reminder */
+    const orderPage=document.body.classList.contains("cart-page")||/^\/contact\/?$/.test(location.pathname);
+    if(orderPage&&o.local&&o.status==="new"&&o.pay!=="dropoff"&&Date.now()-o.ts<2*36e5)this.open();else this.chip();}};
+let qrP;function loadQR(){return qrP||(qrP=new Promise((ok,no)=>{if(window.qrcode)return ok();const s=document.createElement("script");s.src="/js/vendor/qrcode.min.js";s.onload=ok;s.onerror=no;document.head.appendChild(s);}));}
+window.PayFlow=PayFlow;
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&PayFlow.el&&!PayFlow.el.hidden&&PayFlow.el.classList.contains("went")){const p=PayFlow.el.querySelector("#psPayer");if(p)p.closest("li").classList.add("now");}});
 
 /* ======== cookie consent (essential always on; analytics opt-in) ======== */
 (function(){window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("consent","default",{analytics_storage:"denied",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied",wait_for_update:500});})();
@@ -156,7 +251,7 @@ if(JFConsent.el){
     addEventListener("resize",()=>{if(innerWidth>1180)close(false);});}
   document.querySelectorAll("button.copy").forEach(b=>b.addEventListener("click",()=>{const v=b.dataset.copy;try{navigator.clipboard.writeText(v).then(()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1500)})}catch(_){}}));
   const on=document.getElementById("orderNow");if(on)on.addEventListener("click",e=>{if(Cart.count()){e.preventDefault();location.href="/cart.html";}});
-  updateBadge();
+  updateBadge();bindPayPick();PayFlow.init();
 })();
 
 /* ======== mobile pass: bottom tab bar highlight + bottom sheet dismiss ======== */

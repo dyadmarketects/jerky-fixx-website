@@ -70,7 +70,7 @@ One quick note: everything we make contains beef, and some flavors contain dairy
 
 ## How to get Hot Cheeto jerky in Albuquerque
 
-The easiest way is right from your phone. Find Hot Cheetos and Hot Cheeto Pickle on the [menu](/#menu), add them to your [cart](/cart.html) and send your order. A small bag is $7 and a large bag is $20. The crew texts you to confirm, our dealer drops it at your door, and you get a photo once it's delivered. You can pay with Cash App, Venmo, Apple Pay or cash.
+The easiest way is right from your phone. Find Hot Cheetos and Hot Cheeto Pickle on the [menu](/#menu), add them to your [cart](/cart.html) and send your order. A small bag is $7 and a large bag is $20. The crew texts you to confirm, our dealer drops it at your door, and you get a photo once it's delivered. You can pay online with Venmo or Cash App when you order, or cash or Apple Pay at drop off.
 
 You can also text or call 505-922-5683 or 505-364-0678, or email jerkyfixx@gmail.com if you have a question first.
 

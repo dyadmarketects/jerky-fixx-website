@@ -35,7 +35,7 @@ It's easy, and you don't need a perfect recipe. Just tell us the idea.
 1. **Reach out.** Use the [contact page](/contact/) and pick "Ask a question," or call or text 505-922-5683 or 505-364-0678. You can also ask us in person at our next pop up. The [dealer locator](/dealer-locator/) shows where we'll be.
 2. **Tell us the flavor and the occasion.** What you're craving, how hot you want it on our 0 to 5 heat scale, how much you need, and when you need it.
 3. **We'll talk it through.** My dad decides what's doable, how long it'll take and what it'll cost before anything gets made. Some ideas are quick. Some, like the cinnamon one, take real time.
-4. **We make it and drop it off.** Like every order, we text to confirm, take Cash App, Venmo, Apple Pay or cash, and deliver to your door in Albuquerque or Rio Rancho. No payment happens online.
+4. **We make it and drop it off.** Once the price is set, you can pay with Venmo or Cash App, or cash or Apple Pay at drop off, and we deliver to your door in Albuquerque or Rio Rancho.
 
 ## Give us a heads up
 
