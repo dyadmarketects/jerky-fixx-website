@@ -29,7 +29,7 @@ Format: `N. [status] Title | primary keyword | angle`
 22. [todo] What Is the FIXX Fiends VIP Club? | jerky subscription | Explain the coming soon subscription and the waitlist at /#vip. Do not promise dates or prices.
 23. [todo] Garlic Lovers Guide to Jerky | garlic jerky | Garlic, Garlic Parm, Garlic Parm Green.
 24. [todo] Lemon Pepper Jerky, Three Ways | lemon pepper jerky | Lemon Pepper (heat 1) and Lemon Pepper Green (heat 3), plus how they differ.
-25. [todo] Teriyaki Jerky: Sweet, Sticky, Savory | teriyaki beef jerky | Teriyaki, Honey Teriyaki, Honey Teriyaki Green and Asian Zing.
+25. [done] Teriyaki Jerky: Sweet, Sticky, Savory | teriyaki beef jerky | Teriyaki, Honey Teriyaki, Honey Teriyaki Green and Asian Zing. | teriyaki-beef-jerky
 26. [todo] Summer Snacks: Jerky for Pool Days and Picnics | summer jerky snacks | Easy shareable flavors for outings. Post in May or June.
 27. [todo] Back to School Lunchbox Jerky Ideas | jerky for kids | Mild flavors for kids. Post in August. Keep to flavor guidance, no health claims.
 28. [todo] Meet the Dealer: How Door Drop Off Works | jerky delivery albuquerque | Behind the scenes of the drop off and the photo we send once delivered.
