@@ -314,7 +314,7 @@ def home_ld():
            "hasOfferCatalog": {"@id": SITE + "/jerky/#catalog"}}
     site = {"@type": "WebSite", "@id": SITE + "/#site", "name": "Jerky Fixx", "alternateName": ["JerkyFixx", "jerkyfixx.com", "Jerky Fix"],
             "url": SITE + "/", "publisher": {"@id": ORG_ID}, "inLanguage": "en-US"}
-    page = {"@type": "WebPage", "@id": SITE + "/#page", "url": SITE + "/", "name": "Jerky Fixx | Beef Jerky and Carne Seca in Albuquerque, NM",
+    page = {"@type": "WebPage", "@id": SITE + "/#page", "url": SITE + "/", "name": "Beef Jerky and Carne Seca in Albuquerque, NM | Jerky Fixx",
             "isPartOf": {"@id": SITE + "/#site"}, "about": {"@id": ORG_ID}, "inLanguage": "en-US"}
     return jsonld({"@context": "https://schema.org", "@graph": [biz, site, page]})
 
