@@ -548,7 +548,7 @@ def build_author(C, posts):
     latest = "\n".join('<li><a href="%s">%s</a> <span class="bl-li-d">%s</span></li>' % (p["url"], esc(p["title"]), pretty_date(p["date"])) for p in posts)
     main = hero_html(C, crumbs=[("Home", "/"), ("Blog", "/blog/"), (AUTHOR_NAME, None)],
                      eyebrow="Meet the blog author <b>/</b> Jerky Fixx",
-                     title_html='<span class="bl-t1">Aaliyah</span> <em class="lg-box">Garduno</em>',
+                     title_html='<span class="bl-t1">Aaliyah</span> <em class="lg-box">Penn</em>',
                      meta_html='<p class="lg-meta">Website manager / web design student / jerky family</p>')
     main += f'''
 <div class="lg-body bl-body">
@@ -609,7 +609,7 @@ def build_author(C, posts):
         {"@type": "ListItem", "position": 3, "name": AUTHOR_NAME, "item": AUTHOR_URL}]}
     jl = jsonld({"@context": "https://schema.org", "@graph": [prof, person, person_stub("Joseph Garduno"), person_stub("Sabrina Penn Garduno"), org, crumbs]})
     head = head_html(C, title="Aaliyah Penn, Jerky Fixx Blog Author | Jerky Fixx", desc=AUTHOR_DESC, canon=AUTHOR_URL, og_type="profile", jl=jl,
-                     extra_meta='<meta property="profile:first_name" content="Aaliyah">\n<meta property="profile:last_name" content="Garduno">\n')
+                     extra_meta='<meta property="profile:first_name" content="Aaliyah">\n<meta property="profile:last_name" content="Penn">\n')
     return page_shell(C, head, main)
 
 
