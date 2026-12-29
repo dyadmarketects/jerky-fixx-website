@@ -19,7 +19,7 @@ Format: `N. [status] Title | primary keyword | angle`
 12. [todo] Jerky and Pickles: Why Hot Cheeto Pickle Works | pickle jerky | Dill pickle tang and Hot Cheeto heat, plus the Pickle flavor (heat 1).
 13. [todo] Takis Jerky and Other Snack Aisle Flavors | takis jerky | Takis, Tajin Limon, Hot Cheetos: chile lime snack inspiration on carne seca.
 14. [todo] Red Chile vs Green Chile Jerky | red chile jerky | Red, Green and X-Mas (Christmas style) and how to choose.
-15. [todo] Jerky for Road Trips Out of Albuquerque | jerky nm | Road trip snack ideas from our flavors. Keep to portable and shareable tips, no claims about shelf life.
+15. [done] Jerky for Road Trips Out of Albuquerque | jerky nm | Road trip snack ideas from our flavors. Keep to portable and shareable tips, no claims about shelf life. | jerky-for-road-trips
 16. [done] Holiday Jerky: X-Mas Flavor and Stocking Stuffers | christmas jerky new mexico | The X-Mas red and green chile flavor and gift ideas. Post in early December. | christmas-jerky-new-mexico
 17. [todo] Jerky for Football Season Watch Parties | jerky for game day | Mixed bags for a crowd, small $7 and large $20 sizes. Post in September.
 18. [done] Jerky Pairings: Snack Boards With Carne Seca | jerky snack board | Pairing ideas using our flavors with common board foods. Opinion, not nutrition claims. | jerky-snack-board
