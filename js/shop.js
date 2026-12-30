@@ -4,7 +4,7 @@
 /* ======== config ======== */
 /* Paste the Google Apps Script web app URL here (see backend/SETUP.md). Until then forms fall back to an email draft. */
 const FORM_ENDPOINT = "https://script.google.com/macros/s/AKfycbyfya-gCc0M-n0NS9uyxu2yrDhKvfiqastBYMOBVLC4QVR02kXjqnRKjsl-rr6PtdGD/exec";
-const GA_ID = ""; /* optional Google Analytics 4 ID, only loads after cookie consent */
+const GA_ID = "G-YHW42JGBYS"; /* Google Analytics 4 (jerkyfixx.com web stream); only loads after cookie consent */
 const RECIPIENTS = "jerkyfixx@gmail.com,dyadmarketects@gmail.com";
 
 /* ======== refresh starts at the top ========
@@ -262,7 +262,8 @@ const JFConsent={el:document.getElementById("consent"),
   save(analytics){store.set("jf_consent",{v:1,necessary:true,analytics:!!analytics,ts:new Date().toISOString()});if(this.el)this.el.hidden=true;this.apply();},
   open(){if(!this.el)return;this.el.hidden=false;document.getElementById("ccPrefs").hidden=false;const c=this.get();document.getElementById("ccAnalytics").checked=!!(c&&c.analytics);document.getElementById("ccAccept").focus();},
   apply(){const c=this.get();window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("consent","update",{analytics_storage:c&&c.analytics?"granted":"denied",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied"});
-    if(GA_ID&&c&&c.analytics&&!window.__ga){window.__ga=1;const s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id="+GA_ID;document.head.appendChild(s);gtag("js",new Date());gtag("config",GA_ID,{anonymize_ip:true});}}};
+    if(GA_ID&&c&&c.analytics&&!window.__ga){window.__ga=1;const s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id="+GA_ID;document.head.appendChild(s);gtag("js",new Date());gtag("config",GA_ID,{allow_google_signals:false,allow_ad_personalization_signals:false});}
+    if(!(c&&c.analytics)){const h=location.hostname.replace(/^www\./,"");document.cookie.split(";").map(x=>x.trim().split("=")[0]).filter(n=>/^_ga/.test(n)).forEach(n=>["",location.hostname,"."+h].forEach(d=>{document.cookie=n+"=; Max-Age=0; path=/"+(d?"; domain="+d:"")}));}}};
 window.JFConsent=JFConsent;
 if(JFConsent.el){
   document.getElementById("ccAccept").addEventListener("click",()=>JFConsent.save(document.getElementById("ccPrefs").hidden?true:document.getElementById("ccAnalytics").checked));
