@@ -898,7 +898,7 @@ function setFlavor(i){
   gsap.killTweensOf(luName.children);luName.replaceChildren(sp);
   if(!first&&!reduce)gsap.fromTo(sp,{yPercent:55,opacity:0},{yPercent:0,opacity:1,duration:.45,ease:"power3.out"});
   luDesc.textContent=f.d;
-  gVal.textContent=f.heat+"/5";gPods.innerHTML=podHTML(f.heat);gauge.setAttribute("aria-label","Heat level "+f.heat+" of 5");
+  gVal.textContent=f.heat+"\u002F5";gPods.innerHTML=podHTML(f.heat);gauge.setAttribute("aria-label","Heat level "+f.heat+" of 5");
   gsap.to(gArc,{attr:{"stroke-dashoffset":182.2*(1-f.heat/5)},duration:.8,ease:"power3.out"});
   gsap.to(needle,{a:-90+180*(f.heat/5),duration:1,ease:"elastic.out(1,.5)",onUpdate:()=>gNeedle.setAttribute("transform",`rotate(${needle.a} 70 72)`)});
 }
