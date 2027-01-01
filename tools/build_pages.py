@@ -275,7 +275,21 @@ def page_ld(meta, main, fl):
 def offer(name, price, url):
     return {"@type": "Offer", "name": name, "price": "%.2f" % price, "priceCurrency": "USD", "url": url,
             "availability": "https://schema.org/InStock", "itemCondition": "https://schema.org/NewCondition",
-            "areaServed": ["Albuquerque, NM", "Rio Rancho, NM"], "seller": {"@id": ORG_ID}}
+            "areaServed": ["Albuquerque, NM", "Rio Rancho, NM"], "seller": {"@id": ORG_ID},
+            "shippingDetails": SHIPPING, "hasMerchantReturnPolicy": RETURNS}
+
+
+# Facts confirmed by the owners (Jan 2027): door drop off is free in Albuquerque and Rio Rancho (ZIP codes
+# starting 871), they ship outside New Mexico with quoted fees (no fixed rate, so not marked up), and all
+# sales are final on food. See the Terms page "Returns and refunds".
+SHIPPING = {"@type": "OfferShippingDetails", "@id": SITE + "/#local-delivery",
+            "shippingRate": {"@type": "MonetaryAmount", "value": 0, "currency": "USD"},
+            "shippingDestination": {"@type": "DefinedRegion", "addressCountry": "US",
+                                    "postalCodeRange": {"@type": "PostalCodeRangeSpecification",
+                                                        "postalCodeBegin": "87101", "postalCodeEnd": "87199"}}}
+RETURNS = {"@type": "MerchantReturnPolicy", "@id": SITE + "/#returns", "applicableCountry": "US",
+           "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted",
+           "merchantReturnLink": SITE + "/terms.html#returns-and-refunds"}
 
 
 def flavor_url(n):
